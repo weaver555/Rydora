@@ -46,11 +46,11 @@
 
 <script>
   // ==========================================
-  // 1. CONFIGURATION (UPDATE IN PHASE 2.3)
+  // 1. CONFIGURATION (EDIT URL & PHONE ONLY)
   // ==========================================
-  const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-  const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
-  const DISPATCHER_PHONE = '+639XXXXXXXXX';
+  const SUPABASE_URL = 'YOUR_PROJECT_URL_FROM_SUPABASE'; // e.g. https://xxxxx.supabase.co
+  const SUPABASE_ANON_KEY = 'sb_publishable_eYzrEOIgqeW2OfQuVfllbw_MetfPJE6';
+  const DISPATCHER_PHONE = '+639XXXXXXXXX'; // Your real mobile number for SMS & SOS
 
   const sb = SUPABASE_URL.startsWith('http')
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -133,7 +133,7 @@
     const email = document.getElementById(emailId).value.trim();
     const password = document.getElementById(passId).value;
     const errEl = document.getElementById('authError');
-    if (!sb) { errEl.textContent = 'Connect Supabase keys first (Phase 2).'; return; }
+    if (!sb) { errEl.textContent = 'Add your SUPABASE_URL at the top of index.html first.'; return; }
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) { errEl.textContent = error.message; return; }
     currentUser = data.user;
@@ -257,7 +257,7 @@
     const { km, fare } = calcFare(from, to);
     const msg = document.getElementById('bookingMsg');
     if (!sb) {
-      msg.textContent = `Demo booked: ${from.name} → ${to.name} (₱${fare}). Complete Phase 2 to go live.`;
+      msg.textContent = `Demo booked: ${from.name} → ${to.name} (₱${fare}). Add SUPABASE_URL at the top of index.html to go live.`;
       return;
     }
     const payment_method = document.getElementById('payMethod').value;
