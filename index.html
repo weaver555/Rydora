@@ -14,22 +14,18 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     html, body { height: 100%; margin: 0; font-family: system-ui, -apple-system, sans-serif; }
-    #map { height: 30vh; width: 100%; z-index: 1; }
+    #map { height: 38vh; width: 100%; z-index: 1; }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 16px); }
-    #splash {
-      transition: opacity 0.45s ease, visibility 0.45s ease;
-    }
-    #splash.hide {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
+    #splash { transition: opacity 0.45s ease, visibility 0.45s ease; }
+    #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
     @keyframes splashPulse {
       0%, 100% { transform: scale(0.96); }
       50% { transform: scale(1.03); }
     }
-    .splash-logo {
-      animation: splashPulse 1.4s ease-in-out infinite;
+    .splash-logo { animation: splashPulse 1.4s ease-in-out infinite; }
+    .pin-dot {
+      width: 22px; height: 22px; border-radius: 9999px;
+      border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.45);
     }
   </style>
 </head>
@@ -104,6 +100,7 @@
     setTimeout(dismissSplash, 1400);
   });
 
+  // Preset quick-pick stations (passengers can also pick ANY spot on the map or use GPS)
   const ZONES = [
     { name: 'Abgao (Poblacion)', lat: 10.1325, lng: 124.8442, addon: 0, rough: false },
     { name: 'Tunga-Tunga (Poblacion)', lat: 10.1342, lng: 124.8408, addon: 0, rough: false },
@@ -118,6 +115,12 @@
     { name: 'Tangkaan Beach', lat: 10.0155, lng: 124.9850, addon: 0, rough: false },
     { name: 'Cambaro / Tabunan Cave Trail', lat: 10.0980, lng: 124.9680, addon: 15, rough: true }
   ];
+
+  // Live selected coordinates (can be anywhere on the map)
+  let pickupPoint = { ...ZONES[0] };
+  let dropoffPoint = { ...ZONES[4] };
+  let activePinMode = 'dropoff'; // 'pickup' or 'dropoff'
+  let lastCalc = { km: 2.0, fare: 25, rough: false, source: 'Offline est.' };
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -136,25 +139,213 @@
   window.addEventListener('online', updateNetStatus);
   window.addEventListener('offline', updateNetStatus);
 
+  // ==========================================
+  // 2. MAP & DRAGGABLE / TAP-ANYWHERE PINS
+  // ==========================================
   const map = L.map('map').setView([10.1325, 124.8442], 13);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OSM' }).addTo(map);
-  let pickupMarker, dropoffMarker;
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OSM'
+  }).addTo(map);
+
+  const pickupIcon = L.divIcon({
+    className: '',
+    html: '<div class="pin-dot" style="background:#10b981;"></div>',
+    iconSize: [22, 22], iconAnchor: [11, 11]
+  });
+  const dropoffIcon = L.divIcon({
+    className: '',
+    html: '<div class="pin-dot" style="background:#ef4444;"></div>',
+    iconSize: [22, 22], iconAnchor: [11, 11]
+  });
+
+  let pickupMarker = null;
+  let dropoffMarker = null;
+  let routeLine = null;
+
+  // Tap anywhere on the map to set Pickup or Drop-off
+  map.on('click', (e) => {
+    if (getPage() !== 'passenger') return;
+    const { lat, lng } = e.latlng;
+    const label = `Pinned (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+    if (activePinMode === 'pickup') {
+      pickupPoint = { name: label, lat, lng, addon: 0, rough: false };
+      const sel = document.getElementById('pickup');
+      if (sel) sel.value = 'custom';
+    } else {
+      dropoffPoint = { name: label, lat, lng, addon: 0, rough: false };
+      const sel = document.getElementById('dropoff');
+      if (sel) sel.value = 'custom';
+    }
+    syncMarkersAndFare();
+  });
+
+  function setPinMode(mode) {
+    activePinMode = mode;
+    const pBtn = document.getElementById('modePickupBtn');
+    const dBtn = document.getElementById('modeDropoffBtn');
+    if (pBtn && dBtn) {
+      pBtn.className = 'py-2 rounded-xl text-xs font-bold border ' +
+        (mode === 'pickup' ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-zinc-800 border-zinc-700 text-zinc-400');
+      dBtn.className = 'py-2 rounded-xl text-xs font-bold border ' +
+        (mode === 'dropoff' ? 'bg-red-500/20 border-red-400 text-red-300' : 'bg-zinc-800 border-zinc-700 text-zinc-400');
+    }
+  }
+
+  function useMyGPS() {
+    if (!navigator.geolocation) return alert('GPS is not supported on this device.');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        pickupPoint = {
+          name: `My GPS (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`,
+          lat: latitude,
+          lng: longitude,
+          addon: 0,
+          rough: false
+        };
+        const sel = document.getElementById('pickup');
+        if (sel) sel.value = 'custom';
+        map.setView([latitude, longitude], 15);
+        syncMarkersAndFare();
+      },
+      () => alert('Please allow Location permission in Safari Settings.'),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
 
   function haversineKm(a, b) {
     const R = 6371;
     const dLat = (b.lat - a.lat) * Math.PI / 180;
     const dLng = (b.lng - a.lng) * Math.PI / 180;
-    const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+    const x = Math.sin(dLat / 2) ** 2 +
+      Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) *
+      Math.sin(dLng / 2) ** 2;
     return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)) * 1.25;
   }
 
-  function calcFare(from, to) {
-    const km = Math.max(0.5, haversineKm(from, to));
-    const extraKm = Math.max(0, km - 2);
+  function computeFareFromKm(km, from, to) {
+    const safeKm = Math.max(0.5, Number(km) || 0.5);
+    const extraKm = Math.max(0, safeKm - 2);
     const addon = Math.max(from.addon || 0, to.addon || 0);
-    return { km: km.toFixed(1), fare: Math.round(25 + extraKm * 10 + addon), rough: from.rough || to.rough };
+    return {
+      km: safeKm.toFixed(1),
+      fare: Math.round(25 + extraKm * 10 + addon),
+      rough: Boolean(from.rough || to.rough)
+    };
   }
 
+  async function syncMarkersAndFare(fit = false) {
+    // 1. Update draggable Pickup & Drop-off markers
+    if (!pickupMarker) {
+      pickupMarker = L.marker([pickupPoint.lat, pickupPoint.lng], { draggable: true, icon: pickupIcon }).addTo(map);
+      pickupMarker.on('dragend', () => {
+        const ll = pickupMarker.getLatLng();
+        pickupPoint = { name: `Pinned (${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)})`, lat: ll.lat, lng: ll.lng, addon: 0, rough: false };
+        const sel = document.getElementById('pickup');
+        if (sel) sel.value = 'custom';
+        syncMarkersAndFare();
+      });
+    } else {
+      pickupMarker.setLatLng([pickupPoint.lat, pickupPoint.lng]);
+    }
+    pickupMarker.bindPopup('Pickup: ' + pickupPoint.name);
+
+    if (!dropoffMarker) {
+      dropoffMarker = L.marker([dropoffPoint.lat, dropoffPoint.lng], { draggable: true, icon: dropoffIcon }).addTo(map);
+      dropoffMarker.on('dragend', () => {
+        const ll = dropoffMarker.getLatLng();
+        dropoffPoint = { name: `Pinned (${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)})`, lat: ll.lat, lng: ll.lng, addon: 0, rough: false };
+        const sel = document.getElementById('dropoff');
+        if (sel) sel.value = 'custom';
+        syncMarkersAndFare();
+      });
+    } else {
+      dropoffMarker.setLatLng([dropoffPoint.lat, dropoffPoint.lng]);
+    }
+    dropoffMarker.bindPopup('Drop-off: ' + dropoffPoint.name);
+
+    if (fit) {
+      map.fitBounds(
+        [[pickupPoint.lat, pickupPoint.lng], [dropoffPoint.lat, dropoffPoint.lng]],
+        { padding: [30, 30] }
+      );
+    }
+
+    // 2. Instant offline estimate first so UI never lags
+    const estKm = haversineKm(pickupPoint, dropoffPoint);
+    lastCalc = { ...computeFareFromKm(estKm, pickupPoint, dropoffPoint), source: 'Offline est.' };
+    renderQuoteUI();
+
+    // 3. Upgrade to exact road km via OSRM when online
+    if (navigator.onLine) {
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${pickupPoint.lng},${pickupPoint.lat};${dropoffPoint.lng},${dropoffPoint.lat}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        const json = await res.json();
+        const route = json?.routes?.[0];
+        if (route && route.distance > 0) {
+          const roadKm = route.distance / 1000;
+          lastCalc = { ...computeFareFromKm(roadKm, pickupPoint, dropoffPoint), source: 'Road km (OSRM)' };
+          if (routeLine) map.removeLayer(routeLine);
+          routeLine = L.geoJSON(route.geometry, {
+            style: { color: '#ef4444', weight: 4, opacity: 0.9 }
+          }).addTo(map);
+          renderQuoteUI();
+        }
+      } catch (_) {
+        // Keep offline Haversine estimate gracefully
+      }
+    }
+  }
+
+  function renderQuoteUI() {
+    const qBox = document.getElementById('quoteBox');
+    if (!qBox) return;
+
+    qBox.innerHTML = `
+      <div>
+        <div class="text-xs text-zinc-400">
+          Distance: <span class="text-white font-semibold">${lastCalc.km} km</span>
+          <span class="ml-1 text-[10px] text-zinc-500">(${lastCalc.source})</span>
+        </div>
+        <div class="text-[10px] text-zinc-400">₱25 first 2 km + ₱10/km${lastCalc.rough ? ' + rough add-on' : ''}</div>
+      </div>
+      <div class="text-2xl font-extrabold text-red-400">₱${lastCalc.fare}</div>`;
+
+    const method = document.getElementById('payMethod')?.value || 'CASH';
+    const extraBox = document.getElementById('extraPayBox');
+    if (extraBox) {
+      extraBox.innerHTML = method === 'CASH'
+        ? `<input id="cashTender" type="number" value="${Math.ceil(lastCalc.fare / 50) * 50}" placeholder="Cash ₱" class="w-full bg-zinc-800 rounded-xl p-2.5 text-sm" />`
+        : `<input id="payRef" placeholder="Ref # (no upload)" class="w-full bg-zinc-800 rounded-xl p-2.5 text-sm" />`;
+    }
+
+    const pLbl = document.getElementById('pickupLabel');
+    const dLbl = document.getElementById('dropoffLabel');
+    if (pLbl) pLbl.textContent = pickupPoint.name;
+    if (dLbl) dLbl.textContent = dropoffPoint.name;
+
+    const smsBody = encodeURIComponent(`RYDORA BOOK: ${pickupPoint.name} to ${dropoffPoint.name} (${lastCalc.km}km) | Fare: P${lastCalc.fare} | ${method}`);
+    const smsLink = document.getElementById('smsBookLink');
+    if (smsLink) smsLink.href = `sms:${DISPATCHER_PHONE}?body=${smsBody}`;
+
+    const shareLink = document.getElementById('shareTripLink');
+    if (shareLink) shareLink.href = `sms:?body=${encodeURIComponent(`Riding Rydora: ${pickupPoint.name} to ${dropoffPoint.name} (${lastCalc.km}km, P${lastCalc.fare}).`)}`;
+  }
+
+  function onPresetChange(which) {
+    const val = document.getElementById(which).value;
+    if (val === 'custom') return;
+    const zone = ZONES[+val];
+    if (which === 'pickup') pickupPoint = { ...zone };
+    else dropoffPoint = { ...zone };
+    syncMarkersAndFare(true);
+  }
+
+  // ==========================================
+  // 3. ROUTING & AUTH
+  // ==========================================
   function getPage() {
     return new URLSearchParams(window.location.search).get('page') || 'passenger';
   }
@@ -228,35 +419,59 @@
   }
 
   function zoneOptions(selectedIdx) {
-    return ZONES.map((z, i) => `<option value="${i}" ${i === selectedIdx ? 'selected' : ''}>${z.name}${z.rough ? ' (Rough/Uphill)' : ''}</option>`).join('');
+    return `<option value="custom">Custom Map Pin / GPS</option>` +
+      ZONES.map((z, i) => `<option value="${i}" ${i === selectedIdx ? 'selected' : ''}>${z.name}${z.rough ? ' (Rough/Uphill)' : ''}</option>`).join('');
   }
 
+  // ==========================================
+  // 4. PASSENGER PORTAL
+  // ==========================================
   function renderPassenger(el) {
     el.innerHTML = `
       <div class="space-y-4">
         <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
-          <h2 class="font-bold text-base">Book a Rydora Ride</h2>
-          <div>
-            <label class="text-xs text-zinc-400">Pickup</label>
-            <select id="pickup" onchange="updateQuote()" class="w-full mt-1 bg-zinc-800 rounded-xl p-3 text-sm">${zoneOptions(0)}</select>
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base">Book a Rydora Ride</h2>
+            <button onclick="useMyGPS()" class="text-[11px] bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 px-2.5 py-1 rounded-lg font-bold">
+              Use My GPS
+            </button>
           </div>
-          <div>
-            <label class="text-xs text-zinc-400">Drop-off</label>
-            <select id="dropoff" onchange="updateQuote()" class="w-full mt-1 bg-zinc-800 rounded-xl p-3 text-sm">${zoneOptions(4)}</select>
+
+          <p class="text-[11px] text-zinc-400">
+            Tap a mode below, then <b>tap anywhere on the map</b> or drag the green/red pins.
+          </p>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="modePickupBtn" onclick="setPinMode('pickup')" class="py-2 rounded-xl text-xs font-bold border bg-zinc-800 border-zinc-700 text-zinc-400">Set Pickup on Map</button>
+            <button id="modeDropoffBtn" onclick="setPinMode('dropoff')" class="py-2 rounded-xl text-xs font-bold border bg-red-500/20 border-red-400 text-red-300">Set Drop-off on Map</button>
           </div>
+
+          <div>
+            <label class="text-xs text-emerald-400 font-semibold">Pickup: <span id="pickupLabel" class="text-zinc-300 font-normal"></span></label>
+            <select id="pickup" onchange="onPresetChange('pickup')" class="w-full mt-1 bg-zinc-800 rounded-xl p-2.5 text-sm">${zoneOptions(0)}</select>
+          </div>
+
+          <div>
+            <label class="text-xs text-red-400 font-semibold">Drop-off: <span id="dropoffLabel" class="text-zinc-300 font-normal"></span></label>
+            <select id="dropoff" onchange="onPresetChange('dropoff')" class="w-full mt-1 bg-zinc-800 rounded-xl p-2.5 text-sm">${zoneOptions(4)}</select>
+          </div>
+
           <div id="quoteBox" class="bg-zinc-950 border border-red-500/30 rounded-xl p-3 flex justify-between items-center"></div>
+
           <div class="grid grid-cols-2 gap-2">
             <input id="pName" placeholder="Your Name" class="bg-zinc-800 rounded-xl p-2.5 text-sm" />
             <input id="pPhone" type="tel" placeholder="09XX..." class="bg-zinc-800 rounded-xl p-2.5 text-sm" />
           </div>
+
           <div class="grid grid-cols-2 gap-2">
-            <select id="payMethod" onchange="updateQuote()" class="bg-zinc-800 rounded-xl p-2.5 text-sm">
+            <select id="payMethod" onchange="renderQuoteUI()" class="bg-zinc-800 rounded-xl p-2.5 text-sm">
               <option value="CASH">Cash</option>
               <option value="GCASH">GCash</option>
               <option value="MARIBANK">MariBank</option>
             </select>
             <div id="extraPayBox"></div>
           </div>
+
           <button onclick="bookRide()" class="w-full bg-red-600 hover:bg-red-500 text-white font-bold py-3 rounded-xl text-sm">Confirm Ride Booking</button>
           <a id="smsBookLink" href="#" class="block text-center w-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-semibold py-2.5 rounded-xl text-xs">Weak Signal? Book via SMS</a>
         </div>
@@ -267,51 +482,25 @@
         </div>
         <div id="bookingMsg" class="text-xs text-center text-red-400"></div>
       </div>`;
-    updateQuote();
-  }
-
-  function updateQuote() {
-    const from = ZONES[+document.getElementById('pickup').value];
-    const to = ZONES[+document.getElementById('dropoff').value];
-    const { km, fare, rough } = calcFare(from, to);
-    document.getElementById('quoteBox').innerHTML = `
-      <div>
-        <div class="text-xs text-zinc-400">Est. Distance: <span class="text-white font-semibold">${km} km</span></div>
-        ${rough ? '<div class="text-[10px] text-amber-300">Rough/uphill add-on included</div>' : ''}
-      </div>
-      <div class="text-2xl font-extrabold text-red-400">₱${fare}</div>`;
-    const method = document.getElementById('payMethod').value;
-    document.getElementById('extraPayBox').innerHTML = method === 'CASH'
-      ? `<input id="cashTender" type="number" value="${Math.ceil(fare / 50) * 50}" placeholder="Cash ₱" class="w-full bg-zinc-800 rounded-xl p-2.5 text-sm" />`
-      : `<input id="payRef" placeholder="Ref # (no upload)" class="w-full bg-zinc-800 rounded-xl p-2.5 text-sm" />`;
-    if (pickupMarker) map.removeLayer(pickupMarker);
-    if (dropoffMarker) map.removeLayer(dropoffMarker);
-    pickupMarker = L.marker([from.lat, from.lng]).addTo(map).bindPopup('Pickup: ' + from.name);
-    dropoffMarker = L.marker([to.lat, to.lng]).addTo(map).bindPopup('Drop-off: ' + to.name);
-    map.fitBounds([[from.lat, from.lng], [to.lat, to.lng]], { padding: [25, 25] });
-    const body = encodeURIComponent(`RYDORA BOOK: ${from.name} to ${to.name} (${km}km) | Fare: P${fare} | ${method}`);
-    document.getElementById('smsBookLink').href = `sms:${DISPATCHER_PHONE}?body=${body}`;
-    document.getElementById('shareTripLink').href = `sms:?body=${encodeURIComponent(`Riding Rydora: ${from.name} to ${to.name} (~P${fare}).`)}`;
+    setPinMode(activePinMode);
+    syncMarkersAndFare(true);
   }
 
   async function bookRide() {
-    const from = ZONES[+document.getElementById('pickup').value];
-    const to = ZONES[+document.getElementById('dropoff').value];
-    const { km, fare } = calcFare(from, to);
     const msg = document.getElementById('bookingMsg');
     if (!sb) {
-      msg.textContent = `Demo booked: ${from.name} → ${to.name} (₱${fare}). Add SUPABASE_URL at the top of index.html to go live.`;
+      msg.textContent = `Demo booked: ${pickupPoint.name} → ${dropoffPoint.name} (${lastCalc.km} km, ₱${lastCalc.fare}).`;
       return;
     }
     const payment_method = document.getElementById('payMethod').value;
-    const cash_tender = payment_method === 'CASH' ? Number(document.getElementById('cashTender')?.value || fare) : null;
+    const cash_tender = payment_method === 'CASH' ? Number(document.getElementById('cashTender')?.value || lastCalc.fare) : null;
     const { data, error } = await sb.from('rides').insert([{
       passenger_name: document.getElementById('pName').value.trim() || 'Guest',
       passenger_phone: document.getElementById('pPhone').value.trim() || 'N/A',
-      pickup_zone: from.name, pickup_lat: from.lat, pickup_lng: from.lng,
-      dropoff_zone: to.name, dropoff_lat: to.lat, dropoff_lng: to.lng,
-      distance_km: km, estimated_fare: fare, payment_method,
-      cash_tender, cash_change: cash_tender ? Math.max(0, cash_tender - fare) : null,
+      pickup_zone: pickupPoint.name, pickup_lat: pickupPoint.lat, pickup_lng: pickupPoint.lng,
+      dropoff_zone: dropoffPoint.name, dropoff_lat: dropoffPoint.lat, dropoff_lng: dropoffPoint.lng,
+      distance_km: lastCalc.km, estimated_fare: lastCalc.fare, payment_method,
+      cash_tender, cash_change: cash_tender ? Math.max(0, cash_tender - lastCalc.fare) : null,
       payment_ref: payment_method !== 'CASH' ? (document.getElementById('payRef')?.value || null) : null,
       status: 'SEARCHING'
     }]).select().single();
@@ -324,6 +513,9 @@
     }
   }
 
+  // ==========================================
+  // 5. RIDER & ADMIN PORTALS
+  // ==========================================
   function renderLoginCard(el, title) {
     el.innerHTML = `
       <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
@@ -376,7 +568,7 @@
           </div>
           <div class="text-right">
             <div class="text-base font-extrabold text-red-400">₱${r.estimated_fare}</div>
-            <div class="text-[10px] uppercase text-zinc-400">${r.payment_method} &bull; ${r.status}</div>
+            <div class="text-[10px] uppercase text-zinc-400">${r.distance_km} km &bull; ${r.payment_method} &bull; ${r.status}</div>
           </div>
         </div>
         ${r.sos_triggered ? `<div class="bg-rose-500/20 text-rose-300 px-2 py-1 rounded text-[11px] font-bold">SOS ACTIVE (${r.sos_triggered_by})</div>` : ''}
@@ -449,7 +641,7 @@
           <span class="font-bold text-white">${r.pickup_zone} → ${r.dropoff_zone}</span>
           <span class="text-red-400 font-bold">₱${r.estimated_fare}</span>
         </div>
-        <div class="text-[11px] text-zinc-400">${r.passenger_name} (${r.passenger_phone}) &bull; ${r.status}</div>
+        <div class="text-[11px] text-zinc-400">${r.passenger_name} (${r.passenger_phone}) &bull; ${r.distance_km} km &bull; ${r.status}</div>
         ${r.sos_triggered ? `<div class="text-xs font-bold text-rose-400">SOS TRIGGERED BY ${r.sos_triggered_by}</div>` : ''}
       </div>`).join('');
   }
