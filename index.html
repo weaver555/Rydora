@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#dc2626" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="logo.png" />
   <title>Rydora — Maasin City & Macrohon</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -15,15 +16,49 @@
     html, body { height: 100%; margin: 0; font-family: system-ui, -apple-system, sans-serif; }
     #map { height: 30vh; width: 100%; z-index: 1; }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 16px); }
+    #splash {
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #splash.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    @keyframes splashPulse {
+      0%, 100% { transform: scale(0.96); }
+      50% { transform: scale(1.03); }
+    }
+    .splash-logo {
+      animation: splashPulse 1.4s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="bg-zinc-950 text-zinc-100 flex flex-col">
 
+  <!-- Opening Splash Screen -->
+  <div id="splash" class="fixed inset-0 z-[9999] bg-zinc-950 flex flex-col items-center justify-center px-6">
+    <img
+      src="logo.png"
+      alt="Rydora Logo"
+      class="splash-logo w-64 max-w-[82vw] h-auto object-contain rounded-2xl drop-shadow-[0_0_24px_rgba(220,38,38,0.45)]"
+      onerror="this.style.display='none'; document.getElementById('splashFallback').classList.remove('hidden');"
+    />
+    <div id="splashFallback" class="hidden text-5xl font-black italic tracking-tight text-red-500">Rydora</div>
+    <p class="mt-4 text-xs text-zinc-400 tracking-wide">Maasin City &bull; Macrohon</p>
+    <button onclick="dismissSplash()" class="mt-8 text-xs text-zinc-400 underline">Skip</button>
+  </div>
+
   <!-- Header -->
   <header class="bg-zinc-900 border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
-    <div>
-      <h1 class="text-lg font-black italic tracking-tight text-red-500">Rydora</h1>
-      <p class="text-[11px] text-zinc-400">Maasin City &bull; Macrohon &bull; Offline-Ready</p>
+    <div class="flex items-center gap-2.5">
+      <img
+        src="logo.png"
+        alt="Rydora"
+        class="h-7 w-auto object-contain"
+        onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+      />
+      <span class="hidden text-lg font-black italic tracking-tight text-red-500">Rydora</span>
+      <p class="text-[11px] text-zinc-400 hidden sm:block">Maasin City &bull; Macrohon</p>
     </div>
     <div class="flex items-center gap-2">
       <span id="netBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 font-medium">Demo</span>
@@ -60,6 +95,14 @@
   let currentRideId = localStorage.getItem('rydora_active_ride_id') || null;
   let realtimeSub = null;
   let gpsWatchId = null;
+
+  function dismissSplash() {
+    const splash = document.getElementById('splash');
+    if (splash) splash.classList.add('hide');
+  }
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(dismissSplash, 1400);
+  });
 
   const ZONES = [
     { name: 'Abgao (Poblacion)', lat: 10.1325, lng: 124.8442, addon: 0, rough: false },
