@@ -4,179 +4,309 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#dc2626" />
+  <meta name="theme-color" content="#9f1d20" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="logo.png" />
-  <title>Rydora — Maasin City & Macrohon</title>
+  <title>Rydora — Maasin City & Southern Leyte</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    html, body { height: 100%; margin: 0; font-family: system-ui, -apple-system, sans-serif; }
-    #map { height: 38vh; width: 100%; z-index: 1; }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 16px); }
-    #splash { transition: opacity 0.45s ease, visibility 0.45s ease; }
-    #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
-    @keyframes splashPulse {
-      0%, 100% { transform: scale(0.96); }
-      50% { transform: scale(1.03); }
+    :root { color-scheme: light; }
+    html, body { height: 100%; margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #fff; color: #18181b; }
+    #map { height: 42vh; width: 100%; z-index: 1; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 14px); }
+    .rydora-red { background-color: #9f1d20; }
+    .pin-dot { width: 22px; height: 22px; border-radius: 9999px; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
+    input, select, textarea { color-scheme: light; background-color: #fafafa; color: #18181b; }
+    input:-webkit-autofill,
+    input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px #fafafa inset !important;
+      -webkit-text-fill-color: #18181b !important;
     }
-    .splash-logo { animation: splashPulse 1.4s ease-in-out infinite; }
-    .pin-dot {
-      width: 22px; height: 22px; border-radius: 9999px;
-      border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+    @keyframes alarmPulse {
+      0%, 100% { background-color: #dc2626; }
+      50% { background-color: #7f1d1d; }
     }
+    .sos-alarm { animation: alarmPulse 0.8s infinite; }
   </style>
 </head>
-<body class="bg-zinc-950 text-zinc-100 flex flex-col">
+<body class="bg-white text-zinc-900 flex flex-col">
 
-  <!-- Opening Splash Screen -->
-  <div id="splash" class="fixed inset-0 z-[9999] bg-zinc-950 flex flex-col items-center justify-center px-6">
-    <img
-      src="logo.png"
-      alt="Rydora Logo"
-      class="splash-logo w-64 max-w-[82vw] h-auto object-contain rounded-2xl drop-shadow-[0_0_24px_rgba(220,38,38,0.45)]"
-      onerror="this.style.display='none'; document.getElementById('splashFallback').classList.remove('hidden');"
-    />
-    <div id="splashFallback" class="hidden text-5xl font-black italic tracking-tight text-red-500">Rydora</div>
-    <p class="mt-4 text-xs text-zinc-400 tracking-wide">Maasin City &bull; Macrohon</p>
-    <button onclick="dismissSplash()" class="mt-8 text-xs text-zinc-400 underline">Skip</button>
+  <!-- 1. SPLASH SCREEN (MOVE IT STYLE) -->
+  <div id="splashScreen" class="fixed inset-0 z-[9999] rydora-red flex items-center justify-center transition-opacity duration-500">
+    <div class="text-white text-5xl font-black tracking-tight">RYDORA</div>
   </div>
 
-  <!-- Header -->
-  <header class="bg-zinc-900 border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2.5">
-      <img
-        src="logo.png"
-        alt="Rydora"
-        class="h-7 w-auto object-contain"
-        onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
-      />
-      <span class="hidden text-lg font-black italic tracking-tight text-red-500">Rydora</span>
-      <p class="text-[11px] text-zinc-400 hidden sm:block">Maasin City &bull; Macrohon</p>
+  <!-- 2. WELCOME / LOG IN / SIGN UP SCREEN -->
+  <div id="welcomeScreen" class="hidden fixed inset-0 z-[9990] flex flex-col bg-white">
+    <div class="rydora-red flex-1 flex flex-col items-center justify-between pt-20 pb-8 px-6 text-white relative overflow-hidden">
+      <div class="text-4xl font-black tracking-tight">RYDORA</div>
+      <div class="text-center space-y-2 z-10">
+        <div class="text-sm font-medium text-red-100">Maasin City &bull; Macrohon &bull; Southern Leyte</div>
+        <div class="text-xs text-red-200/90">Safe, verified motorcycle rides along the road</div>
+      </div>
+      <div class="w-48 h-24 rounded-full bg-white/10 absolute -bottom-10 -left-10"></div>
+      <div class="w-40 h-40 rounded-full bg-white/10 absolute -bottom-16 -right-8"></div>
     </div>
+    <div class="bg-white px-6 pt-8 pb-10 space-y-3 rounded-t-3xl -mt-5 z-20">
+      <button onclick="openAuthModal('login')" class="w-full py-4 rounded-full bg-zinc-900 text-white font-bold text-base">Log In</button>
+      <button onclick="openAuthModal('signup')" class="w-full py-4 rounded-full bg-rose-50 text-zinc-900 font-bold text-base">Sign Up</button>
+      <button onclick="skipToPortal('rider')" class="w-full pt-2 text-xs text-zinc-500 underline">Rider / Admin Portal</button>
+    </div>
+  </div>
+
+  <!-- 3. AUTH MODAL (LOGIN / SIGN UP + COMPLETE PROFILE & ID) -->
+  <div id="authModal" class="hidden fixed inset-0 z-[9995] bg-black/60 flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 id="authTitle" class="text-xl font-black text-zinc-900">Log In</h2>
+        <button onclick="closeAuthModal()" class="text-zinc-400 text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <input id="authEmail" type="email" placeholder="Email Address" class="w-full border border-zinc-300 rounded-2xl p-3.5 text-sm" />
+      <input id="authPass" type="password" placeholder="Password (min 6 chars)" class="w-full border border-zinc-300 rounded-2xl p-3.5 text-sm" />
+
+      <div id="signupFields" class="hidden space-y-3 pt-1">
+        <input id="suName" placeholder="Complete Name (e.g. Juan Dela Cruz)" class="w-full border border-zinc-300 rounded-2xl p-3.5 text-sm" />
+        <input id="suPhone" type="tel" placeholder="Phone Number (09XX...)" class="w-full border border-zinc-300 rounded-2xl p-3.5 text-sm" />
+        <div>
+          <label class="text-xs font-bold text-zinc-600 block mb-1">Profile Picture (Required so Rider knows you)</label>
+          <input id="suAvatar" type="file" accept="image/*" class="w-full text-xs border border-zinc-200 rounded-xl p-2" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-zinc-600 block mb-1">School ID or Government ID</label>
+          <select id="suIdType" class="w-full border border-zinc-300 rounded-2xl p-3 text-sm mb-2">
+            <option value="School ID">School ID</option>
+            <option value="National ID">National ID (PhilSys)</option>
+            <option value="Driver's License">Driver's License</option>
+            <option value="UMID / Postal / Other Gov ID">UMID / Postal / Other Gov ID</option>
+          </select>
+          <input id="suIdPhoto" type="file" accept="image/*" class="w-full text-xs border border-zinc-200 rounded-xl p-2" />
+        </div>
+      </div>
+
+      <p id="authErr" class="text-xs text-red-600 font-medium"></p>
+      <button id="authSubmitBtn" onclick="handleAuthSubmit()" class="w-full py-4 rounded-full rydora-red text-white font-bold text-sm">Continue</button>
+    </div>
+  </div>
+
+  <!-- 4. PERMISSION SHEET (LOCATION + NOTIFICATIONS) -->
+  <div id="permModal" class="hidden fixed inset-0 z-[9985] bg-black/55 flex items-end justify-center p-3">
+    <div class="bg-zinc-900 text-white w-full max-w-md rounded-3xl p-6 space-y-4 text-center">
+      <div class="w-10 h-10 mx-auto rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-lg">&#9678;</div>
+      <h3 class="text-base font-bold">Allow <span class="text-red-400">Rydora</span> to access location & alerts?</h3>
+      <p class="text-xs text-zinc-400">Required for precise road pickup, live rider tracking, and emergency SOS notifications.</p>
+      <div class="space-y-2 pt-1">
+        <button onclick="grantPermissions()" class="w-full py-3 rounded-full bg-white text-zinc-900 font-bold text-sm">While using the app</button>
+        <button onclick="dismissPermModal()" class="w-full py-3 rounded-full bg-zinc-800 text-zinc-300 font-semibold text-sm">Not now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="rydora-red text-white px-4 py-3 flex items-center justify-between shadow-sm">
     <div class="flex items-center gap-2">
-      <span id="netBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 font-medium">Demo</span>
-      <button id="logoutBtn" onclick="signOut()" class="hidden text-[11px] bg-zinc-800 px-2 py-1 rounded text-zinc-300">Log Out</button>
+      <span class="text-lg font-black tracking-tight">RYDORA</span>
+      <span id="netBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-white/20 text-white font-semibold">Live</span>
     </div>
+    <button id="logoutBtn" onclick="signOut()" class="hidden text-[11px] bg-white/20 px-2.5 py-1 rounded-full font-semibold">Log Out</button>
   </header>
 
-  <!-- Map -->
-  <div id="map" class="bg-zinc-800"></div>
+  <!-- MAP -->
+  <div id="map" class="bg-zinc-200 hidden"></div>
 
-  <!-- Active Content -->
-  <main id="app" class="flex-1 overflow-y-auto px-4 py-4 pb-24"></main>
+  <!-- ACTIVE PORTAL CONTENT -->
+  <main id="app" class="flex-1 overflow-y-auto px-4 py-4 pb-24 bg-zinc-50"></main>
 
-  <!-- Bottom Switcher -->
-  <nav class="fixed bottom-0 inset-x-0 bg-zinc-900/95 backdrop-blur border-t border-zinc-800 grid grid-cols-3 safe-bottom z-50">
-    <button onclick="switchPage('passenger')" id="nav-passenger" class="py-3 text-xs font-bold text-red-400">Passenger</button>
+  <!-- BOTTOM NAV -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-zinc-200 grid grid-cols-3 safe-bottom z-50">
+    <button onclick="switchPage('passenger')" id="nav-passenger" class="py-3 text-xs font-bold text-red-700">Passenger</button>
     <button onclick="switchPage('rider')" id="nav-rider" class="py-3 text-xs font-bold text-zinc-400">Rider</button>
     <button onclick="switchPage('admin')" id="nav-admin" class="py-3 text-xs font-bold text-zinc-400">Admin</button>
   </nav>
 
 <script>
   // ==========================================
-  // 1. CONFIGURATION (EDIT URL & PHONE ONLY)
+  // CONFIGURATION — CONNECTED TO SUPABASE
   // ==========================================
-  const SUPABASE_URL = 'YOUR_PROJECT_URL_FROM_SUPABASE'; // e.g. https://xxxxx.supabase.co
-  const SUPABASE_ANON_KEY = 'sb_publishable_eYzrEOIgqeW2OfQuVfllbw_MetfPJE6';
-  const DISPATCHER_PHONE = '+639XXXXXXXXX'; // Your real mobile number for SMS & SOS
+  const SUPABASE_URL = 'https://ktdkvmalphxhsvpjfdjo.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt0ZGt2bWFscGh4aHN2cGpmZGpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMTY5NTAsImV4cCI6MjExMzY5Mjk1MH0.CGWjrbN-mT_4kzsimhjDrmqiwWO5D2CJujg3IkWUX4Q';
+  const DISPATCHER_PHONE = '+639614263632';
 
-  const sb = SUPABASE_URL.startsWith('http')
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-    : null;
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let currentUser = null;
+  let currentProfile = null;
+  let authMode = 'login';
   let currentRideId = localStorage.getItem('rydora_active_ride_id') || null;
   let realtimeSub = null;
   let gpsWatchId = null;
+  let alarmTimer = null;
 
-  function dismissSplash() {
-    const splash = document.getElementById('splash');
-    if (splash) splash.classList.add('hide');
-  }
-  window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(dismissSplash, 1400);
-  });
-
-  // Preset quick-pick stations (passengers can also pick ANY spot on the map or use GPS)
-  const ZONES = [
-    { name: 'Abgao (Poblacion)', lat: 10.1325, lng: 124.8442, addon: 0, rough: false },
-    { name: 'Tunga-Tunga (Poblacion)', lat: 10.1342, lng: 124.8408, addon: 0, rough: false },
-    { name: 'Mantahan', lat: 10.1368, lng: 124.8485, addon: 0, rough: false },
-    { name: 'Combado', lat: 10.1385, lng: 124.8551, addon: 5, rough: false },
-    { name: 'Ibarra', lat: 10.1189, lng: 124.8622, addon: 10, rough: false },
-    { name: 'Dongon', lat: 10.1098, lng: 124.8675, addon: 10, rough: false },
-    { name: 'Asuncion', lat: 10.1355, lng: 124.8288, addon: 5, rough: false },
-    { name: 'Macrohon (Poblacion)', lat: 10.0758, lng: 124.9412, addon: 20, rough: false },
-    { name: 'Ichon', lat: 10.0915, lng: 124.9188, addon: 15, rough: false },
-    { name: 'Banahaw Spring', lat: 10.0680, lng: 124.9620, addon: 0, rough: false },
-    { name: 'Tangkaan Beach', lat: 10.0155, lng: 124.9850, addon: 0, rough: false },
-    { name: 'Cambaro / Tabunan Cave Trail', lat: 10.0980, lng: 124.9680, addon: 15, rough: true }
-  ];
-
-  // Live selected coordinates (can be anywhere on the map)
-  let pickupPoint = { ...ZONES[0] };
-  let dropoffPoint = { ...ZONES[4] };
-  let activePinMode = 'dropoff'; // 'pickup' or 'dropoff'
-  let lastCalc = { km: 2.0, fare: 25, rough: false, source: 'Offline est.' };
+  let pickupPoint = { name: 'Abgao (Poblacion)', lat: 10.1325, lng: 124.8442 };
+  let dropoffPoint = { name: 'Ibarra Highway', lat: 10.1189, lng: 124.8622 };
+  let activePinMode = 'dropoff';
+  let roadAvailable = true;
+  let lastCalc = { km: 2.0, fare: 25, source: 'Offline est.' };
+  let selectedTip = 0;
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  function updateNetStatus() {
-    const el = document.getElementById('netBadge');
-    if (navigator.onLine) {
-      el.textContent = sb ? 'Live' : 'Demo';
-      el.className = 'text-[11px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 font-medium';
-    } else {
-      el.textContent = 'Offline (SMS)';
-      el.className = 'text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-medium';
+  // ==========================================
+  // SPLASH -> WELCOME -> APP FLOW
+  // ==========================================
+  window.addEventListener('DOMContentLoaded', async () => {
+    await loadSession();
+    setTimeout(() => {
+      const sp = document.getElementById('splashScreen');
+      sp.style.opacity = '0';
+      setTimeout(() => {
+        sp.classList.add('hidden');
+        if (!currentUser && getPage() === 'passenger') {
+          document.getElementById('welcomeScreen').classList.remove('hidden');
+        } else {
+          render();
+        }
+      }, 450);
+    }, 1100);
+  });
+
+  function skipToPortal(page) {
+    document.getElementById('welcomeScreen').classList.add('hidden');
+    switchPage(page);
+  }
+
+  function openAuthModal(mode) {
+    authMode = mode;
+    document.getElementById('authTitle').textContent = mode === 'login' ? 'Log In to Rydora' : 'Create Verified Account';
+    document.getElementById('signupFields').classList.toggle('hidden', mode === 'login');
+    document.getElementById('authErr').textContent = '';
+    document.getElementById('authModal').classList.remove('hidden');
+  }
+  function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+
+  async function uploadFile(bucket, file, folder) {
+    if (!file) return null;
+    const ext = file.name.split('.').pop() || 'jpg';
+    const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+    const { error } = await sb.storage.from(bucket).upload(path, file, { upsert: true });
+    if (error) throw error;
+    const { data } = sb.storage.from(bucket).getPublicUrl(path);
+    return data.publicUrl;
+  }
+
+  async function handleAuthSubmit() {
+    const errEl = document.getElementById('authErr');
+    errEl.textContent = '';
+
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPass').value;
+    if (!email || password.length < 6) { errEl.textContent = 'Enter a valid email and 6+ character password.'; return; }
+
+    try {
+      if (authMode === 'login') {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        currentUser = data.user;
+      } else {
+        const fullName = document.getElementById('suName').value.trim();
+        const phone = document.getElementById('suPhone').value.trim();
+        const idType = document.getElementById('suIdType').value;
+        const avatarFile = document.getElementById('suAvatar').files[0];
+        const idFile = document.getElementById('suIdPhoto').files[0];
+
+        if (!fullName || !phone) { errEl.textContent = 'Complete Name and Phone Number are required.'; return; }
+        if (!avatarFile || !idFile) { errEl.textContent = 'Please upload both your Profile Picture and School/Gov ID.'; return; }
+
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) throw error;
+        currentUser = data.user;
+
+        const avatarUrl = await uploadFile('verifications', avatarFile, `avatars/${currentUser.id}`);
+        const idUrl = await uploadFile('verifications', idFile, `ids/${currentUser.id}`);
+
+        await sb.from('profiles').upsert([{
+          id: currentUser.id,
+          full_name: fullName,
+          phone,
+          role: 'passenger',
+          avatar_url: avatarUrl,
+          id_type: idType,
+          id_photo_url: idUrl,
+          is_verified: true
+        }]);
+      }
+
+      closeAuthModal();
+      document.getElementById('welcomeScreen').classList.add('hidden');
+      if (!localStorage.getItem('rydora_perm_asked')) {
+        document.getElementById('permModal').classList.remove('hidden');
+      }
+      render();
+    } catch (e) {
+      errEl.textContent = e.message || 'Authentication failed.';
     }
   }
-  window.addEventListener('online', updateNetStatus);
-  window.addEventListener('offline', updateNetStatus);
+
+  function grantPermissions() {
+    localStorage.setItem('rydora_perm_asked', '1');
+    document.getElementById('permModal').classList.add('hidden');
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition((pos) => {
+        pickupPoint = { name: `My GPS (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`, lat: pos.coords.latitude, lng: pos.coords.longitude };
+        syncMarkersAndFare(true);
+      });
+    }
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+  }
+  function dismissPermModal() {
+    localStorage.setItem('rydora_perm_asked', '1');
+    document.getElementById('permModal').classList.add('hidden');
+  }
+
+  async function loadSession() {
+    const { data } = await sb.auth.getUser();
+    currentUser = data?.user || null;
+    document.getElementById('logoutBtn').classList.toggle('hidden', !currentUser);
+    if (currentUser) {
+      const { data: prof } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
+      currentProfile = prof || null;
+    } else {
+      currentProfile = null;
+    }
+  }
+
+  async function signOut() {
+    if (gpsWatchId) navigator.geolocation.clearWatch(gpsWatchId);
+    if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
+    if (realtimeSub) { sb.removeChannel(realtimeSub); realtimeSub = null; }
+    await sb.auth.signOut();
+    currentUser = null; currentProfile = null;
+    document.getElementById('welcomeScreen').classList.remove('hidden');
+    render();
+  }
 
   // ==========================================
-  // 2. MAP & DRAGGABLE / TAP-ANYWHERE PINS
+  // MAP & ROAD-ONLY SNAPPING (NO ROUGH/ISOLATED)
   // ==========================================
-  const map = L.map('map').setView([10.1325, 124.8442], 13);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; OSM'
-  }).addTo(map);
+  const map = L.map('map').setView([10.1325, 124.8442], 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OSM' }).addTo(map);
+  const pickupIcon = L.divIcon({ className: '', html: '<div class="pin-dot" style="background:#10b981;"></div>', iconSize: [22,22], iconAnchor: [11,11] });
+  const dropoffIcon = L.divIcon({ className: '', html: '<div class="pin-dot" style="background:#dc2626;"></div>', iconSize: [22,22], iconAnchor: [11,11] });
+  let pickupMarker = null, dropoffMarker = null, routeLine = null;
 
-  const pickupIcon = L.divIcon({
-    className: '',
-    html: '<div class="pin-dot" style="background:#10b981;"></div>',
-    iconSize: [22, 22], iconAnchor: [11, 11]
-  });
-  const dropoffIcon = L.divIcon({
-    className: '',
-    html: '<div class="pin-dot" style="background:#ef4444;"></div>',
-    iconSize: [22, 22], iconAnchor: [11, 11]
-  });
-
-  let pickupMarker = null;
-  let dropoffMarker = null;
-  let routeLine = null;
-
-  // Tap anywhere on the map to set Pickup or Drop-off
   map.on('click', (e) => {
     if (getPage() !== 'passenger') return;
     const { lat, lng } = e.latlng;
     const label = `Pinned (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
-    if (activePinMode === 'pickup') {
-      pickupPoint = { name: label, lat, lng, addon: 0, rough: false };
-      const sel = document.getElementById('pickup');
-      if (sel) sel.value = 'custom';
-    } else {
-      dropoffPoint = { name: label, lat, lng, addon: 0, rough: false };
-      const sel = document.getElementById('dropoff');
-      if (sel) sel.value = 'custom';
-    }
+    if (activePinMode === 'pickup') pickupPoint = { name: label, lat, lng };
+    else dropoffPoint = { name: label, lat, lng };
     syncMarkersAndFare();
   });
 
@@ -185,170 +315,133 @@
     const pBtn = document.getElementById('modePickupBtn');
     const dBtn = document.getElementById('modeDropoffBtn');
     if (pBtn && dBtn) {
-      pBtn.className = 'py-2 rounded-xl text-xs font-bold border ' +
-        (mode === 'pickup' ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-zinc-800 border-zinc-700 text-zinc-400');
-      dBtn.className = 'py-2 rounded-xl text-xs font-bold border ' +
-        (mode === 'dropoff' ? 'bg-red-500/20 border-red-400 text-red-300' : 'bg-zinc-800 border-zinc-700 text-zinc-400');
+      pBtn.className = 'py-2 rounded-xl text-xs font-bold border ' + (mode === 'pickup' ? 'bg-emerald-50 border-emerald-500 text-emerald-700' : 'bg-white border-zinc-200 text-zinc-500');
+      dBtn.className = 'py-2 rounded-xl text-xs font-bold border ' + (mode === 'dropoff' ? 'bg-rose-50 border-red-600 text-red-700' : 'bg-white border-zinc-200 text-zinc-500');
     }
   }
 
-  function useMyGPS() {
-    if (!navigator.geolocation) return alert('GPS is not supported on this device.');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude, longitude } = pos.coords;
-        pickupPoint = {
-          name: `My GPS (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`,
-          lat: latitude,
-          lng: longitude,
-          addon: 0,
-          rough: false
-        };
-        const sel = document.getElementById('pickup');
-        if (sel) sel.value = 'custom';
-        map.setView([latitude, longitude], 15);
-        syncMarkersAndFare();
-      },
-      () => alert('Please allow Location permission in Safari Settings.'),
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+  function haversineMeters(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
-  function haversineKm(a, b) {
-    const R = 6371;
-    const dLat = (b.lat - a.lat) * Math.PI / 180;
-    const dLng = (b.lng - a.lng) * Math.PI / 180;
-    const x = Math.sin(dLat / 2) ** 2 +
-      Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) *
-      Math.sin(dLng / 2) ** 2;
-    return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)) * 1.25;
-  }
-
-  function computeFareFromKm(km, from, to) {
+  function calcFareFromKm(km) {
     const safeKm = Math.max(0.5, Number(km) || 0.5);
-    const extraKm = Math.max(0, safeKm - 2);
-    const addon = Math.max(from.addon || 0, to.addon || 0);
-    return {
-      km: safeKm.toFixed(1),
-      fare: Math.round(25 + extraKm * 10 + addon),
-      rough: Boolean(from.rough || to.rough)
-    };
+    return { km: safeKm.toFixed(1), fare: Math.round(25 + Math.max(0, safeKm - 2) * 10) };
   }
 
   async function syncMarkersAndFare(fit = false) {
-    // 1. Update draggable Pickup & Drop-off markers
     if (!pickupMarker) {
       pickupMarker = L.marker([pickupPoint.lat, pickupPoint.lng], { draggable: true, icon: pickupIcon }).addTo(map);
       pickupMarker.on('dragend', () => {
         const ll = pickupMarker.getLatLng();
-        pickupPoint = { name: `Pinned (${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)})`, lat: ll.lat, lng: ll.lng, addon: 0, rough: false };
-        const sel = document.getElementById('pickup');
-        if (sel) sel.value = 'custom';
+        pickupPoint = { name: `Pinned (${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)})`, lat: ll.lat, lng: ll.lng };
         syncMarkersAndFare();
       });
-    } else {
-      pickupMarker.setLatLng([pickupPoint.lat, pickupPoint.lng]);
-    }
-    pickupMarker.bindPopup('Pickup: ' + pickupPoint.name);
+    } else pickupMarker.setLatLng([pickupPoint.lat, pickupPoint.lng]);
 
     if (!dropoffMarker) {
       dropoffMarker = L.marker([dropoffPoint.lat, dropoffPoint.lng], { draggable: true, icon: dropoffIcon }).addTo(map);
       dropoffMarker.on('dragend', () => {
         const ll = dropoffMarker.getLatLng();
-        dropoffPoint = { name: `Pinned (${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)})`, lat: ll.lat, lng: ll.lng, addon: 0, rough: false };
-        const sel = document.getElementById('dropoff');
-        if (sel) sel.value = 'custom';
+        dropoffPoint = { name: `Pinned (${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)})`, lat: ll.lat, lng: ll.lng };
         syncMarkersAndFare();
       });
-    } else {
-      dropoffMarker.setLatLng([dropoffPoint.lat, dropoffPoint.lng]);
-    }
-    dropoffMarker.bindPopup('Drop-off: ' + dropoffPoint.name);
+    } else dropoffMarker.setLatLng([dropoffPoint.lat, dropoffPoint.lng]);
 
-    if (fit) {
-      map.fitBounds(
-        [[pickupPoint.lat, pickupPoint.lng], [dropoffPoint.lat, dropoffPoint.lng]],
-        { padding: [30, 30] }
-      );
-    }
+    if (fit) map.fitBounds([[pickupPoint.lat, pickupPoint.lng], [dropoffPoint.lat, dropoffPoint.lng]], { padding: [30,30] });
 
-    // 2. Instant offline estimate first so UI never lags
-    const estKm = haversineKm(pickupPoint, dropoffPoint);
-    lastCalc = { ...computeFareFromKm(estKm, pickupPoint, dropoffPoint), source: 'Offline est.' };
-    renderQuoteUI();
+    const estKm = (haversineMeters(pickupPoint.lat, pickupPoint.lng, dropoffPoint.lat, dropoffPoint.lng) / 1000) * 1.25;
+    lastCalc = { ...calcFareFromKm(estKm), source: 'Offline est.' };
+    roadAvailable = true;
+    renderQuoteBox();
 
-    // 3. Upgrade to exact road km via OSRM when online
     if (navigator.onLine) {
       try {
         const url = `https://router.project-osrm.org/route/v1/driving/${pickupPoint.lng},${pickupPoint.lat};${dropoffPoint.lng},${dropoffPoint.lat}?overview=full&geometries=geojson`;
         const res = await fetch(url);
         const json = await res.json();
         const route = json?.routes?.[0];
-        if (route && route.distance > 0) {
-          const roadKm = route.distance / 1000;
-          lastCalc = { ...computeFareFromKm(roadKm, pickupPoint, dropoffPoint), source: 'Road km (OSRM)' };
+        const wps = json?.waypoints || [];
+        const offRoadDrop = wps[1] ? haversineMeters(dropoffPoint.lat, dropoffPoint.lng, wps[1].location[1], wps[1].location[0]) : 0;
+
+        if (!route || offRoadDrop > 250) {
+          roadAvailable = false;
           if (routeLine) map.removeLayer(routeLine);
-          routeLine = L.geoJSON(route.geometry, {
-            style: { color: '#ef4444', weight: 4, opacity: 0.9 }
-          }).addTo(map);
-          renderQuoteUI();
+        } else {
+          roadAvailable = true;
+          lastCalc = { ...calcFareFromKm(route.distance / 1000), source: 'Road km' };
+          if (routeLine) map.removeLayer(routeLine);
+          routeLine = L.geoJSON(route.geometry, { style: { color: '#9f1d20', weight: 4 } }).addTo(map);
         }
-      } catch (_) {
-        // Keep offline Haversine estimate gracefully
-      }
+        renderQuoteBox();
+      } catch (_) {}
     }
   }
 
-  function renderQuoteUI() {
+  function setTip(amount) {
+    selectedTip = amount;
+    renderQuoteBox();
+  }
+
+  function renderQuoteBox() {
     const qBox = document.getElementById('quoteBox');
+    const bookBtn = document.getElementById('bookBtn');
+    const warn = document.getElementById('roadWarn');
     if (!qBox) return;
+
+    if (!roadAvailable) {
+      if (warn) warn.classList.remove('hidden');
+      if (bookBtn) { bookBtn.disabled = true; bookBtn.classList.add('opacity-40'); bookBtn.textContent = 'Unavailable — Move Pin Near Road'; }
+      qBox.innerHTML = `<div class="text-xs font-bold text-red-600">Drop-off too far from passable road (isolated/rough area).</div>`;
+      return;
+    }
+    if (warn) warn.classList.add('hidden');
+    if (bookBtn) { bookBtn.disabled = false; bookBtn.classList.remove('opacity-40'); bookBtn.textContent = `Book Rydora • ₱${lastCalc.fare + selectedTip}`; }
 
     qBox.innerHTML = `
       <div>
-        <div class="text-xs text-zinc-400">
-          Distance: <span class="text-white font-semibold">${lastCalc.km} km</span>
-          <span class="ml-1 text-[10px] text-zinc-500">(${lastCalc.source})</span>
-        </div>
-        <div class="text-[10px] text-zinc-400">₱25 first 2 km + ₱10/km${lastCalc.rough ? ' + rough add-on' : ''}</div>
+        <div class="text-xs text-zinc-500">Distance: <b class="text-zinc-900">${lastCalc.km} km</b> (${lastCalc.source})</div>
+        <div class="text-[11px] text-zinc-500">Fare ₱${lastCalc.fare} + Tip ₱${selectedTip}</div>
       </div>
-      <div class="text-2xl font-extrabold text-red-400">₱${lastCalc.fare}</div>`;
+      <div class="text-2xl font-black text-red-700">₱${lastCalc.fare + selectedTip}</div>`;
+  }
 
-    const method = document.getElementById('payMethod')?.value || 'CASH';
-    const extraBox = document.getElementById('extraPayBox');
-    if (extraBox) {
-      extraBox.innerHTML = method === 'CASH'
-        ? `<input id="cashTender" type="number" value="${Math.ceil(lastCalc.fare / 50) * 50}" placeholder="Cash ₱" class="w-full bg-zinc-800 rounded-xl p-2.5 text-sm" />`
-        : `<input id="payRef" placeholder="Ref # (no upload)" class="w-full bg-zinc-800 rounded-xl p-2.5 text-sm" />`;
+  // ==========================================
+  // SOS ALARM SOUND (FOR ADMIN PORTAL)
+  // ==========================================
+  function playAlarmBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    } catch (_) {}
+  }
+
+  async function triggerSOS(rideId, role) {
+    if (!confirm('Trigger EMERGENCY SOS alert to Rydora Admin?')) return;
+    if (rideId) {
+      await sb.from('rides').update({
+        sos_triggered: true,
+        sos_triggered_by: role,
+        sos_snoozed: false,
+        updated_at: new Date().toISOString()
+      }).eq('id', rideId);
     }
-
-    const pLbl = document.getElementById('pickupLabel');
-    const dLbl = document.getElementById('dropoffLabel');
-    if (pLbl) pLbl.textContent = pickupPoint.name;
-    if (dLbl) dLbl.textContent = dropoffPoint.name;
-
-    const smsBody = encodeURIComponent(`RYDORA BOOK: ${pickupPoint.name} to ${dropoffPoint.name} (${lastCalc.km}km) | Fare: P${lastCalc.fare} | ${method}`);
-    const smsLink = document.getElementById('smsBookLink');
-    if (smsLink) smsLink.href = `sms:${DISPATCHER_PHONE}?body=${smsBody}`;
-
-    const shareLink = document.getElementById('shareTripLink');
-    if (shareLink) shareLink.href = `sms:?body=${encodeURIComponent(`Riding Rydora: ${pickupPoint.name} to ${dropoffPoint.name} (${lastCalc.km}km, P${lastCalc.fare}).`)}`;
-  }
-
-  function onPresetChange(which) {
-    const val = document.getElementById(which).value;
-    if (val === 'custom') return;
-    const zone = ZONES[+val];
-    if (which === 'pickup') pickupPoint = { ...zone };
-    else dropoffPoint = { ...zone };
-    syncMarkersAndFare(true);
+    window.location.href = `sms:${DISPATCHER_PHONE}?body=${encodeURIComponent(`RYDORA SOS (${role}) Ride ID: ${rideId || 'N/A'} - Need immediate help!`)}`;
   }
 
   // ==========================================
-  // 3. ROUTING & AUTH
+  // ROUTER & PORTALS
   // ==========================================
-  function getPage() {
-    return new URLSearchParams(window.location.search).get('page') || 'passenger';
-  }
+  function getPage() { return new URLSearchParams(window.location.search).get('page') || 'passenger'; }
   function switchPage(page) {
     const url = new URL(window.location);
     url.searchParams.set('page', page);
@@ -356,297 +449,270 @@
     render();
   }
 
-  async function loadSession() {
-    if (!sb) return;
-    const { data } = await sb.auth.getUser();
-    currentUser = data?.user || null;
-    document.getElementById('logoutBtn').classList.toggle('hidden', !currentUser);
-  }
-
-  async function signIn(emailId, passId) {
-    const email = document.getElementById(emailId).value.trim();
-    const password = document.getElementById(passId).value;
-    const errEl = document.getElementById('authError');
-    if (!sb) { errEl.textContent = 'Add your SUPABASE_URL at the top of index.html first.'; return; }
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) { errEl.textContent = error.message; return; }
-    currentUser = data.user;
-    render();
-  }
-
-  async function signOut() {
-    if (gpsWatchId) navigator.geolocation.clearWatch(gpsWatchId);
-    if (realtimeSub) { sb.removeChannel(realtimeSub); realtimeSub = null; }
-    if (sb) await sb.auth.signOut();
-    currentUser = null;
-    render();
-  }
-
-  async function triggerSOS(rideId, role) {
-    const ok = confirm(`Trigger EMERGENCY SOS for this ride as ${role}?`);
-    if (!ok) return;
-    if (sb && rideId) {
-      await sb.from('rides').update({
-        sos_triggered: true,
-        sos_triggered_by: role,
-        updated_at: new Date().toISOString()
-      }).eq('id', rideId);
-    }
-    const smsBody = encodeURIComponent(`EMERGENCY SOS (${role}) - Rydora ID: ${rideId || 'N/A'}. Please call/track immediately!`);
-    window.location.href = `sms:${DISPATCHER_PHONE}?body=${smsBody}`;
-  }
-
-  function subscribeRides(callback) {
-    if (!sb) return;
+  function subscribeRides(cb) {
     if (realtimeSub) sb.removeChannel(realtimeSub);
-    realtimeSub = sb
-      .channel('rydora-rides-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'rides' }, () => callback())
+    realtimeSub = sb.channel('rydora-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rides' }, cb)
       .subscribe();
   }
 
   async function render() {
-    updateNetStatus();
     await loadSession();
+    document.getElementById('netBadge').textContent = navigator.onLine ? 'Live' : 'Offline';
     const page = getPage();
+    document.getElementById('map').classList.toggle('hidden', page !== 'passenger');
     ['passenger', 'rider', 'admin'].forEach(p => {
-      document.getElementById('nav-' + p).className = 'py-3 text-xs font-bold ' + (p === page ? 'text-red-400' : 'text-zinc-400');
+      document.getElementById('nav-' + p).className = 'py-3 text-xs font-bold ' + (p === page ? 'text-red-700' : 'text-zinc-400');
     });
     const app = document.getElementById('app');
     if (page === 'passenger') renderPassenger(app);
     else if (page === 'rider') renderRider(app);
     else renderAdmin(app);
+    setTimeout(() => map.invalidateSize(), 120);
   }
 
-  function zoneOptions(selectedIdx) {
-    return `<option value="custom">Custom Map Pin / GPS</option>` +
-      ZONES.map((z, i) => `<option value="${i}" ${i === selectedIdx ? 'selected' : ''}>${z.name}${z.rough ? ' (Rough/Uphill)' : ''}</option>`).join('');
-  }
+  // -------- PASSENGER --------
+  async function renderPassenger(el) {
+    if (!currentUser) {
+      el.innerHTML = `<div class="bg-white rounded-3xl p-6 text-center space-y-3 shadow-sm">
+        <h2 class="font-bold text-lg">Sign in to Book a Ride</h2>
+        <button onclick="openAuthModal('login')" class="w-full py-3.5 rounded-full bg-zinc-900 text-white font-bold text-sm">Log In</button>
+        <button onclick="openAuthModal('signup')" class="w-full py-3.5 rounded-full bg-rose-50 text-zinc-900 font-bold text-sm">Sign Up (Verified Account)</button>
+      </div>`;
+      return;
+    }
 
-  // ==========================================
-  // 4. PASSENGER PORTAL
-  // ==========================================
-  function renderPassenger(el) {
     el.innerHTML = `
       <div class="space-y-4">
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+        <div id="activeTripBox"></div>
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-zinc-200 space-y-3">
           <div class="flex items-center justify-between">
-            <h2 class="font-bold text-base">Book a Rydora Ride</h2>
-            <button onclick="useMyGPS()" class="text-[11px] bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 px-2.5 py-1 rounded-lg font-bold">
-              Use My GPS
-            </button>
+            <div class="flex items-center gap-2">
+              <img src="${currentProfile?.avatar_url || ''}" onerror="this.style.display='none'" class="w-9 h-9 rounded-full object-cover border" />
+              <div>
+                <div class="text-sm font-bold leading-tight">${currentProfile?.full_name || 'Passenger'}</div>
+                <div class="text-[11px] text-emerald-600 font-semibold">Verified Account &bull; ${currentProfile?.phone || ''}</div>
+              </div>
+            </div>
+            <button onclick="grantPermissions()" class="text-[11px] bg-emerald-50 text-emerald-700 font-bold px-2.5 py-1.5 rounded-full">My GPS</button>
           </div>
-
-          <p class="text-[11px] text-zinc-400">
-            Tap a mode below, then <b>tap anywhere on the map</b> or drag the green/red pins.
-          </p>
 
           <div class="grid grid-cols-2 gap-2">
-            <button id="modePickupBtn" onclick="setPinMode('pickup')" class="py-2 rounded-xl text-xs font-bold border bg-zinc-800 border-zinc-700 text-zinc-400">Set Pickup on Map</button>
-            <button id="modeDropoffBtn" onclick="setPinMode('dropoff')" class="py-2 rounded-xl text-xs font-bold border bg-red-500/20 border-red-400 text-red-300">Set Drop-off on Map</button>
+            <button id="modePickupBtn" onclick="setPinMode('pickup')" class="py-2 rounded-xl text-xs font-bold border">Pin Pickup</button>
+            <button id="modeDropoffBtn" onclick="setPinMode('dropoff')" class="py-2 rounded-xl text-xs font-bold border">Pin Where To?</button>
           </div>
+          <div id="roadWarn" class="hidden text-xs bg-red-50 text-red-700 p-2.5 rounded-xl font-semibold">
+            Location is off-road / isolated. Tap closer to the main road.
+          </div>
+
+          <div id="quoteBox" class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3 flex justify-between items-center"></div>
 
           <div>
-            <label class="text-xs text-emerald-400 font-semibold">Pickup: <span id="pickupLabel" class="text-zinc-300 font-normal"></span></label>
-            <select id="pickup" onchange="onPresetChange('pickup')" class="w-full mt-1 bg-zinc-800 rounded-xl p-2.5 text-sm">${zoneOptions(0)}</select>
+            <div class="text-xs font-bold text-zinc-600 mb-1.5">Optional Tip for Rider</div>
+            <div class="grid grid-cols-4 gap-2">
+              ${[0, 10, 20, 50].map(t => `<button onclick="setTip(${t})" class="py-2 rounded-xl text-xs font-bold border border-zinc-200 bg-zinc-50 hover:bg-rose-50">${t === 0 ? 'None' : '₱' + t}</button>`).join('')}
+            </div>
           </div>
 
-          <div>
-            <label class="text-xs text-red-400 font-semibold">Drop-off: <span id="dropoffLabel" class="text-zinc-300 font-normal"></span></label>
-            <select id="dropoff" onchange="onPresetChange('dropoff')" class="w-full mt-1 bg-zinc-800 rounded-xl p-2.5 text-sm">${zoneOptions(4)}</select>
-          </div>
+          <select id="payMethod" class="w-full border border-zinc-200 rounded-2xl p-3 text-sm">
+            <option value="CASH">Cash</option>
+            <option value="GCASH">GCash</option>
+            <option value="MARIBANK">MariBank</option>
+          </select>
 
-          <div id="quoteBox" class="bg-zinc-950 border border-red-500/30 rounded-xl p-3 flex justify-between items-center"></div>
-
+          <button id="bookBtn" onclick="bookRide()" class="w-full rydora-red text-white font-bold py-4 rounded-full text-sm">Book Rydora</button>
           <div class="grid grid-cols-2 gap-2">
-            <input id="pName" placeholder="Your Name" class="bg-zinc-800 rounded-xl p-2.5 text-sm" />
-            <input id="pPhone" type="tel" placeholder="09XX..." class="bg-zinc-800 rounded-xl p-2.5 text-sm" />
+            <a href="sms:${DISPATCHER_PHONE}" class="text-center py-2.5 rounded-full bg-amber-50 text-amber-800 text-xs font-bold">SMS Fallback</a>
+            <button onclick="triggerSOS(currentRideId, 'PASSENGER')" class="py-2.5 rounded-full bg-red-600 text-white text-xs font-bold">SOS Emergency</button>
           </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <select id="payMethod" onchange="renderQuoteUI()" class="bg-zinc-800 rounded-xl p-2.5 text-sm">
-              <option value="CASH">Cash</option>
-              <option value="GCASH">GCash</option>
-              <option value="MARIBANK">MariBank</option>
-            </select>
-            <div id="extraPayBox"></div>
-          </div>
-
-          <button onclick="bookRide()" class="w-full bg-red-600 hover:bg-red-500 text-white font-bold py-3 rounded-xl text-sm">Confirm Ride Booking</button>
-          <a id="smsBookLink" href="#" class="block text-center w-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-semibold py-2.5 rounded-xl text-xs">Weak Signal? Book via SMS</a>
         </div>
-
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 grid grid-cols-2 gap-2">
-          <a id="shareTripLink" href="#" class="text-center bg-zinc-800 py-2.5 rounded-xl text-xs font-semibold text-sky-300">Share Trip (SMS)</a>
-          <button onclick="triggerSOS(currentRideId, 'PASSENGER')" class="bg-rose-600 py-2.5 rounded-xl text-xs font-bold text-white">SOS Emergency</button>
-        </div>
-        <div id="bookingMsg" class="text-xs text-center text-red-400"></div>
       </div>`;
     setPinMode(activePinMode);
     syncMarkersAndFare(true);
+    loadActivePassengerRide();
+    subscribeRides(loadActivePassengerRide);
   }
 
   async function bookRide() {
-    const msg = document.getElementById('bookingMsg');
-    if (!sb) {
-      msg.textContent = `Demo booked: ${pickupPoint.name} → ${dropoffPoint.name} (${lastCalc.km} km, ₱${lastCalc.fare}).`;
-      return;
-    }
-    const payment_method = document.getElementById('payMethod').value;
-    const cash_tender = payment_method === 'CASH' ? Number(document.getElementById('cashTender')?.value || lastCalc.fare) : null;
+    if (!roadAvailable) return;
     const { data, error } = await sb.from('rides').insert([{
-      passenger_name: document.getElementById('pName').value.trim() || 'Guest',
-      passenger_phone: document.getElementById('pPhone').value.trim() || 'N/A',
+      passenger_id: currentUser.id,
+      passenger_name: currentProfile?.full_name || 'Passenger',
+      passenger_phone: currentProfile?.phone || 'N/A',
       pickup_zone: pickupPoint.name, pickup_lat: pickupPoint.lat, pickup_lng: pickupPoint.lng,
       dropoff_zone: dropoffPoint.name, dropoff_lat: dropoffPoint.lat, dropoff_lng: dropoffPoint.lng,
-      distance_km: lastCalc.km, estimated_fare: lastCalc.fare, payment_method,
-      cash_tender, cash_change: cash_tender ? Math.max(0, cash_tender - lastCalc.fare) : null,
-      payment_ref: payment_method !== 'CASH' ? (document.getElementById('payRef')?.value || null) : null,
+      distance_km: lastCalc.km, estimated_fare: lastCalc.fare, tip_amount: selectedTip,
+      payment_method: document.getElementById('payMethod').value,
       status: 'SEARCHING'
     }]).select().single();
-    if (error) {
-      msg.textContent = 'Error (use SMS fallback): ' + error.message;
-    } else {
-      currentRideId = data.id;
-      localStorage.setItem('rydora_active_ride_id', data.id);
-      msg.textContent = `Booked! Ride #${data.id.slice(0, 6)} sent to riders.`;
-    }
+    if (error) return alert(error.message);
+    currentRideId = data.id;
+    localStorage.setItem('rydora_active_ride_id', data.id);
+    loadActivePassengerRide();
   }
 
-  // ==========================================
-  // 5. RIDER & ADMIN PORTALS
-  // ==========================================
-  function renderLoginCard(el, title) {
-    el.innerHTML = `
-      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
-        <h2 class="font-bold text-base">${title} Login</h2>
-        <input id="loginEmail" type="email" placeholder="Email" class="w-full bg-zinc-800 rounded-xl p-3 text-sm" />
-        <input id="loginPass" type="password" placeholder="Password" class="w-full bg-zinc-800 rounded-xl p-3 text-sm" />
-        <button onclick="signIn('loginEmail', 'loginPass')" class="w-full bg-red-600 text-white font-bold py-3 rounded-xl text-sm">Sign In</button>
-        <p id="authError" class="text-xs text-rose-400 text-center"></p>
-      </div>`;
-  }
+  async function loadActivePassengerRide() {
+    const box = document.getElementById('activeTripBox');
+    if (!box || !currentRideId) return;
+    const { data: r } = await sb.from('rides').select('*').eq('id', currentRideId).single();
+    if (!r) return;
 
-  async function renderRider(el) {
-    if (!currentUser) { renderLoginCard(el, 'Rider'); return; }
-    el.innerHTML = `
-      <div class="space-y-4">
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
+    let riderHtml = '';
+    if (r.rider_id) {
+      const { data: rd } = await sb.from('riders').select('*').eq('id', r.rider_id).single();
+      const { data: rp } = await sb.from('profiles').select('full_name, phone, avatar_url').eq('id', r.rider_id).single();
+      riderHtml = `
+        <div class="mt-3 p-3 rounded-2xl bg-zinc-50 border border-zinc-200 flex items-center justify-between">
           <div>
-            <h2 class="font-bold text-base">Rydora Rider Queue</h2>
-            <p class="text-[11px] text-zinc-400">${currentUser.email}</p>
+            <div class="text-sm font-black">${rp?.full_name || 'Assigned Rider'}</div>
+            <div class="text-xs text-zinc-600">${rd?.bike_model || 'Motorcycle'} &bull; <b>${rd?.bike_color || 'N/A'}</b></div>
+            <div class="text-xs font-bold text-red-700">Plate: ${rd?.plate_number || 'N/A'}</div>
           </div>
-          <button onclick="startGPS()" class="text-xs bg-red-500/20 text-red-300 px-3 py-1.5 rounded-lg font-semibold">Live GPS</button>
+          <div class="text-right">
+            <div class="text-sm font-black text-amber-500">&#9733; ${Number(rd?.rating_avg || 5).toFixed(1)}</div>
+            <div class="text-[10px] text-zinc-500">${rd?.total_rides || 0} trips</div>
+          </div>
+        </div>`;
+    }
+
+    const feedbackHtml = (r.status === 'COMPLETED' && !r.passenger_rating) ? `
+      <div class="mt-3 pt-3 border-t border-zinc-200 space-y-2">
+        <div class="text-xs font-bold">Rate your rider's safety & road knowledge:</div>
+        <select id="fbStars" class="w-full border rounded-xl p-2 text-sm">
+          <option value="5">&#9733;&#9733;&#9733;&#9733;&#9733; (5 - Very Safe & Knows the Road)</option>
+          <option value="4">&#9733;&#9733;&#9733;&#9733; (4 - Good)</option>
+          <option value="3">&#9733;&#9733;&#9733; (3 - Okay)</option>
+          <option value="2">&#9733;&#9733; (2 - Needs Improvement)</option>
+          <option value="1">&#9733; (1 - Unsafe)</option>
+        </select>
+        <input id="fbText" placeholder="Optional feedback..." class="w-full border rounded-xl p-2 text-sm" />
+        <button onclick="sendFeedback('${r.id}')" class="w-full py-2.5 rounded-full bg-zinc-900 text-white text-xs font-bold">Submit Feedback</button>
+      </div>` : '';
+
+    box.innerHTML = `
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-red-200">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-black uppercase text-red-700">${r.status}</span>
+          <span class="text-xs font-bold">₱${r.estimated_fare} ${r.tip_amount > 0 ? '+ ₱' + r.tip_amount + ' tip' : ''}</span>
         </div>
-        <div id="riderQueue" class="space-y-3 text-xs text-zinc-400">Loading incoming rides...</div>
+        ${riderHtml}
+        ${feedbackHtml}
       </div>`;
-    await loadRiderQueue();
+  }
+
+  async function sendFeedback(rideId) {
+    const rating = Number(document.getElementById('fbStars').value);
+    const text = document.getElementById('fbText').value.trim();
+    await sb.rpc('submit_ride_feedback', { p_ride_id: rideId, p_rating: rating, p_feedback: text });
+    alert('Thank you for your feedback!');
+    localStorage.removeItem('rydora_active_ride_id');
+    currentRideId = null;
+    loadActivePassengerRide();
+  }
+
+  // -------- RIDER --------
+  async function renderRider(el) {
+    if (!currentUser) {
+      el.innerHTML = `<div class="bg-white rounded-3xl p-6 text-center space-y-3">
+        <h2 class="font-bold text-lg">Rider Login</h2>
+        <button onclick="openAuthModal('login')" class="w-full py-3.5 rounded-full rydora-red text-white font-bold text-sm">Log In as Rider</button>
+      </div>`;
+      return;
+    }
+    el.innerHTML = `<div class="space-y-3"><h2 class="font-black text-base">Rider Queue</h2><div id="riderQueue" class="space-y-3 text-xs text-zinc-500">Loading...</div></div>`;
+    loadRiderQueue();
     subscribeRides(loadRiderQueue);
   }
 
   async function loadRiderQueue() {
     const box = document.getElementById('riderQueue');
-    if (!box || !sb) return;
-    const { data: rides, error } = await sb
-      .from('rides')
-      .select('*')
+    if (!box) return;
+    const { data: rides } = await sb.from('rides').select('*')
       .or(`status.eq.SEARCHING,rider_id.eq.${currentUser.id}`)
-      .neq('status', 'COMPLETED')
-      .neq('status', 'CANCELLED')
+      .neq('status', 'COMPLETED').neq('status', 'CANCELLED')
       .order('created_at', { ascending: false });
-    if (error) { box.innerHTML = `<div class="text-rose-400">${error.message}</div>`; return; }
-    if (!rides.length) {
-      box.innerHTML = `<div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 text-center">No active rides right now.</div>`;
-      return;
-    }
+    if (!rides?.length) { box.innerHTML = `<div class="bg-white p-4 rounded-2xl text-center">No active rides.</div>`; return; }
     box.innerHTML = rides.map(r => `
-      <div class="bg-zinc-900 border ${r.sos_triggered ? 'border-rose-500' : 'border-zinc-800'} rounded-2xl p-4 space-y-2">
-        <div class="flex justify-between items-start">
-          <div>
-            <div class="text-sm font-bold text-white">${r.pickup_zone} → ${r.dropoff_zone}</div>
-            <div class="text-[11px] text-zinc-400">${r.passenger_name} &bull; ${r.passenger_phone}</div>
-          </div>
-          <div class="text-right">
-            <div class="text-base font-extrabold text-red-400">₱${r.estimated_fare}</div>
-            <div class="text-[10px] uppercase text-zinc-400">${r.distance_km} km &bull; ${r.payment_method} &bull; ${r.status}</div>
-          </div>
-        </div>
-        ${r.sos_triggered ? `<div class="bg-rose-500/20 text-rose-300 px-2 py-1 rounded text-[11px] font-bold">SOS ACTIVE (${r.sos_triggered_by})</div>` : ''}
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          ${r.status === 'SEARCHING'
-            ? `<button onclick="acceptRide('${r.id}')" class="col-span-2 bg-red-600 text-white font-bold py-2.5 rounded-xl text-xs">Accept Ride</button>`
-            : r.status === 'ACCEPTED'
-            ? `<button onclick="setRideStatus('${r.id}', 'ARRIVED')" class="bg-sky-500 text-zinc-950 font-bold py-2.5 rounded-xl text-xs">Arrived at Pickup</button>`
-            : r.status === 'ARRIVED'
-            ? `<button onclick="setRideStatus('${r.id}', 'ON_TRIP')" class="bg-amber-400 text-zinc-950 font-bold py-2.5 rounded-xl text-xs">Start Trip</button>`
-            : `<button onclick="setRideStatus('${r.id}', 'COMPLETED')" class="bg-emerald-500 text-zinc-950 font-bold py-2.5 rounded-xl text-xs">Complete Trip</button>`
-          }
-          ${r.status !== 'SEARCHING'
-            ? `<button onclick="triggerSOS('${r.id}', 'RIDER')" class="bg-rose-600 text-white font-bold py-2.5 rounded-xl text-xs">Rider SOS</button>`
-            : ''
-          }
+      <div class="bg-white rounded-2xl p-4 shadow-sm border space-y-2">
+        <div class="flex justify-between">
+          <div><b class="text-sm">${r.passenger_name}</b><div class="text-[11px] text-zinc-500">${r.pickup_zone} &rarr; ${r.dropoff_zone}</div></div>
+          <div class="text-right"><b class="text-red-700 text-base">₱${r.estimated_fare}</b><div class="text-[10px] text-emerald-600 font-bold">${r.tip_amount > 0 ? '+₱' + r.tip_amount + ' TIP' : ''}</div></div>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <a href="tel:${r.passenger_phone}" class="text-center bg-zinc-800 py-2 rounded-lg text-[11px] text-zinc-200">Call Passenger</a>
-          <a href="sms:${r.passenger_phone}?body=Rydora:%20On%20the%20way%20to%20${encodeURIComponent(r.pickup_zone)}" class="text-center bg-zinc-800 py-2 rounded-lg text-[11px] text-sky-300">SMS: On the Way</a>
+          ${r.status === 'SEARCHING'
+            ? `<button onclick="acceptRide('${r.id}')" class="col-span-2 py-2.5 rounded-full rydora-red text-white font-bold text-xs">Accept Ride</button>`
+            : r.status === 'ACCEPTED'
+            ? `<button onclick="setRideStatus('${r.id}','ARRIVED')" class="py-2.5 rounded-full bg-blue-600 text-white font-bold text-xs">Arrived</button>`
+            : r.status === 'ARRIVED'
+            ? `<button onclick="setRideStatus('${r.id}','ON_TRIP')" class="py-2.5 rounded-full bg-amber-500 text-white font-bold text-xs">Start Trip</button>`
+            : `<button onclick="setRideStatus('${r.id}','COMPLETED')" class="py-2.5 rounded-full bg-emerald-600 text-white font-bold text-xs">Drop Off / Complete</button>`}
+          ${r.status !== 'SEARCHING' ? `<button onclick="triggerSOS('${r.id}','RIDER')" class="py-2.5 rounded-full bg-red-600 text-white font-bold text-xs">Rider SOS</button>` : ''}
         </div>
       </div>`).join('');
   }
 
-  async function acceptRide(rideId) {
-    const { data, error } = await sb.rpc('accept_ride', { p_ride_id: rideId });
-    if (error || !data?.ok) alert(error?.message || data?.error || 'Could not accept ride.');
-    loadRiderQueue();
-  }
+  async function acceptRide(id) { await sb.rpc('accept_ride', { p_ride_id: id }); loadRiderQueue(); }
+  async function setRideStatus(id, status) { await sb.from('rides').update({ status, updated_at: new Date().toISOString() }).eq('id', id); loadRiderQueue(); }
 
-  async function setRideStatus(rideId, status) {
-    const { error } = await sb.from('rides').update({ status, updated_at: new Date().toISOString() }).eq('id', rideId);
-    if (error) alert(error.message);
-    loadRiderQueue();
-  }
-
-  function startGPS() {
-    if (!navigator.geolocation) return alert('GPS not supported.');
-    if (gpsWatchId) navigator.geolocation.clearWatch(gpsWatchId);
-    gpsWatchId = navigator.geolocation.watchPosition(async (pos) => {
-      const { latitude, longitude } = pos.coords;
-      map.setView([latitude, longitude], 15);
-      if (sb && currentUser) await sb.rpc('update_rider_location', { p_lat: latitude, p_lng: longitude });
-    }, () => alert('Allow Location in Safari Settings.'), { enableHighAccuracy: true, maximumAge: 15000 });
-    alert('Live GPS started.');
-  }
-
+  // -------- ADMIN (WITH SNOOZABLE SOS ALARM + FARE/TIP) --------
   async function renderAdmin(el) {
-    if (!currentUser) { renderLoginCard(el, 'Admin'); return; }
-    el.innerHTML = `
-      <div class="space-y-4">
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
-          <h2 class="font-bold text-base">Rydora Admin / Dispatcher</h2>
-          <p class="text-xs text-zinc-400">Live ride & SOS monitor</p>
-        </div>
-        <div id="adminRides" class="space-y-3 text-xs text-zinc-400">Loading rides...</div>
+    if (!currentUser) {
+      el.innerHTML = `<div class="bg-white rounded-3xl p-6 text-center space-y-3">
+        <h2 class="font-bold text-lg">Admin Monitor</h2>
+        <button onclick="openAuthModal('login')" class="w-full py-3.5 rounded-full bg-zinc-900 text-white font-bold text-sm">Log In as Admin</button>
       </div>`;
-    await loadAdminRides();
+      return;
+    }
+    el.innerHTML = `<div class="space-y-3">
+      <div id="sosBanner"></div>
+      <div class="bg-white rounded-2xl p-4 border shadow-sm">
+        <h2 class="font-black text-base">Rydora Admin Monitor</h2>
+        <p class="text-xs text-zinc-500">Live riders, passengers, destinations, fares & tips</p>
+      </div>
+      <div id="adminRides" class="space-y-2.5"></div>
+    </div>`;
+    loadAdminRides();
     subscribeRides(loadAdminRides);
   }
 
   async function loadAdminRides() {
     const box = document.getElementById('adminRides');
-    if (!box || !sb) return;
-    const { data: rides, error } = await sb.from('rides').select('*').order('created_at', { ascending: false }).limit(25);
-    if (error) { box.innerHTML = `<div class="text-rose-400">${error.message}</div>`; return; }
+    const banner = document.getElementById('sosBanner');
+    if (!box) return;
+    const { data: rides } = await sb.from('rides').select('*').order('created_at', { ascending: false }).limit(30);
+    if (!rides) return;
+
+    const activeSOS = rides.find(r => r.sos_triggered && !r.sos_snoozed);
+    if (activeSOS) {
+      banner.innerHTML = `
+        <div class="sos-alarm text-white p-4 rounded-2xl shadow-lg flex items-center justify-between gap-2">
+          <div>
+            <div class="font-black text-sm">EMERGENCY SOS ALARM!</div>
+            <div class="text-xs">${activeSOS.passenger_name} &bull; ${activeSOS.pickup_zone} &rarr; ${activeSOS.dropoff_zone}</div>
+          </div>
+          <button onclick="snoozeSOS('${activeSOS.id}')" class="bg-white text-red-700 font-black text-xs px-3 py-2 rounded-full">Snooze</button>
+        </div>`;
+      if (!alarmTimer) alarmTimer = setInterval(playAlarmBeep, 1200);
+    } else {
+      banner.innerHTML = '';
+      if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
+    }
+
     box.innerHTML = rides.map(r => `
-      <div class="bg-zinc-900 border ${r.sos_triggered ? 'border-rose-500 bg-rose-950/30' : 'border-zinc-800'} rounded-xl p-3 space-y-1">
+      <div class="bg-white rounded-2xl p-3.5 border ${r.sos_triggered ? 'border-red-600' : 'border-zinc-200'} space-y-1">
         <div class="flex justify-between">
-          <span class="font-bold text-white">${r.pickup_zone} → ${r.dropoff_zone}</span>
-          <span class="text-red-400 font-bold">₱${r.estimated_fare}</span>
+          <b class="text-sm">${r.passenger_name} <span class="text-xs text-zinc-400">(${r.passenger_phone})</span></b>
+          <span class="text-xs font-black text-red-700">₱${r.estimated_fare} + ₱${r.tip_amount || 0} tip</span>
         </div>
-        <div class="text-[11px] text-zinc-400">${r.passenger_name} (${r.passenger_phone}) &bull; ${r.distance_km} km &bull; ${r.status}</div>
-        ${r.sos_triggered ? `<div class="text-xs font-bold text-rose-400">SOS TRIGGERED BY ${r.sos_triggered_by}</div>` : ''}
+        <div class="text-xs text-zinc-600">${r.pickup_zone} &rarr; <b>${r.dropoff_zone}</b> (${r.distance_km} km)</div>
+        <div class="text-[11px] font-bold text-zinc-500">${r.status} ${r.passenger_rating ? '&bull; &#9733;' + r.passenger_rating : ''}</div>
       </div>`).join('');
   }
 
-  render();
+  async function snoozeSOS(id) {
+    await sb.from('rides').update({ sos_snoozed: true }).eq('id', id);
+    loadAdminRides();
+  }
 </script>
 </body>
 </html>
