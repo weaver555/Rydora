@@ -1,9 +1,25 @@
 {
-  "name": "Rydora",
+  "name": "Rydora — Maasin City & Southern Leyte",
   "short_name": "Rydora",
-  "start_url": "./?page=passenger",
+  "description": "Safe, verified motorcycle rides along the road in Maasin City, Macrohon, and Southern Leyte.",
+  "start_url": "/Rydora/",
+  "scope": "/Rydora/",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#dc2626",
-  "orientation": "portrait"
+  "orientation": "portrait",
+  "background_color": "#9f1d20",
+  "theme_color": "#9f1d20",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }
