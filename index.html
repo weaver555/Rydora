@@ -149,7 +149,7 @@
   let dropoffPoint = { name: 'Ibarra Highway', lat: 10.1189, lng: 124.8622 };
   let activePinMode = 'dropoff';
   let roadAvailable = true;
-  let lastCalc = { km: 2.0, fare: 25, source: 'Offline est.' };
+  let lastCalc = { km: '2.0', billedKm: 2, fare: 50, source: 'Offline est.' };
   let selectedTip = 0;
 
   if ('serviceWorker' in navigator) {
@@ -330,7 +330,9 @@
 
   function calcFareFromKm(km) {
     const safeKm = Math.max(0.5, Number(km) || 0.5);
-    return { km: safeKm.toFixed(1), fare: Math.round(25 + Math.max(0, safeKm - 2) * 10) };
+    const billedKm = Math.max(1, Math.ceil(safeKm));
+    const fare = billedKm <= 2 ? 50 : 50 + (billedKm - 2) * 15;
+    return { km: safeKm.toFixed(1), billedKm, fare };
   }
 
   async function syncMarkersAndFare(fit = false) {
@@ -404,7 +406,7 @@
 
     qBox.innerHTML = `
       <div>
-        <div class="text-xs text-zinc-500">Distance: <b class="text-zinc-900">${lastCalc.km} km</b> (${lastCalc.source})</div>
+        <div class="text-xs text-zinc-500">Distance: <b class="text-zinc-900">${lastCalc.km} km</b> (${lastCalc.billedKm} km billed &bull; ${lastCalc.source})</div>
         <div class="text-[11px] text-zinc-500">Fare ₱${lastCalc.fare} + Tip ₱${selectedTip}</div>
       </div>
       <div class="text-2xl font-black text-red-700">₱${lastCalc.fare + selectedTip}</div>`;
