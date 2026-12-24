@@ -1,0 +1,9 @@
+{
+  "name": "Rydora",
+  "short_name": "Rydora",
+  "start_url": "./?page=passenger",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#dc2626",
+  "orientation": "portrait"
+}
