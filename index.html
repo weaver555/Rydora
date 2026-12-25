@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#9f1d20" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="logo.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./logo.png" />
   <title>Rydora — Maasin City & Southern Leyte</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -129,6 +129,16 @@
 
 <script>
   // ==========================================
+  // SERVICE WORKER REGISTRATION
+  // ==========================================
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+        .catch((err) => console.warn('SW registration failed:', err));
+    });
+  }
+
+  // ==========================================
   // CONFIGURATION — CONNECTED TO SUPABASE
   // ==========================================
   const SUPABASE_URL = 'https://ktdkvmalphxhsvpjfdjo.supabase.co';
@@ -151,10 +161,6 @@
   let roadAvailable = true;
   let lastCalc = { km: '2.0', billedKm: 2, fare: 50, source: 'Offline est.' };
   let selectedTip = 0;
-
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
 
   // ==========================================
   // SPLASH -> WELCOME -> APP FLOW
