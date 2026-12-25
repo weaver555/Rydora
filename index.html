@@ -2,11 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#9f1d20" />
   <meta name="color-scheme" content="light only" />
-  <meta name="supported-color-schemes" content="light" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./logo.png" />
   <title>Rydora — Maasin City & Southern Leyte</title>
@@ -16,31 +15,35 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root { color-scheme: light only; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
+      height: 100%;
+      width: 100%;
       min-height: 100dvh;
       margin: 0;
+      padding: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 17px;
-      line-height: 1.4;
+      font-size: 16px;
       background: #f4f4f5 !important;
       color: #18181b !important;
-      -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
     }
-    #map { height: 38dvh; min-height: 250px; max-height: 380px; width: 100%; z-index: 1; }
-    .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom, 14px), 14px); }
+    #map {
+      height: 36dvh;
+      min-height: 230px;
+      max-height: 340px;
+      width: 100%;
+      z-index: 1;
+    }
+    .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom, 12px), 12px); }
     .rydora-red { background-color: #9f1d20 !important; color: #ffffff !important; }
     .surface-card { background-color: #ffffff !important; color: #18181b !important; }
     .pin-dot { width: 26px; height: 26px; border-radius: 9999px; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
     input, select, textarea {
-      color-scheme: light only;
       background-color: #fafafa !important;
       color: #18181b !important;
-      font-size: 18px !important;
-    }
-    input:-webkit-autofill,
-    input:-webkit-autofill:focus {
-      -webkit-box-shadow: 0 0 0 1000px #fafafa inset !important;
-      -webkit-text-fill-color: #18181b !important;
+      font-size: 17px !important;
+      width: 100%;
     }
     @keyframes alarmPulse {
       0%, 100% { background-color: #dc2626; }
@@ -49,162 +52,75 @@
     .sos-alarm { animation: alarmPulse 0.8s infinite; }
   </style>
 </head>
-<body class="surface-card flex flex-col min-h-dvh">
+<body class="flex flex-col min-h-dvh w-full">
 
-  <!-- 1. SPLASH SCREEN -->
-  <div id="splashScreen" class="fixed inset-0 z-[9999] rydora-red flex items-center justify-center transition-opacity duration-500">
+  <!-- SPLASH -->
+  <div id="splashScreen" class="fixed inset-0 z-[9999] rydora-red flex flex-col items-center justify-center transition-opacity duration-300">
     <div class="text-white text-5xl font-black tracking-tight">RYDORA</div>
-  </div>
-
-  <!-- 2. WELCOME / LOG IN / SIGN UP SCREEN -->
-  <div id="welcomeScreen" class="hidden fixed inset-0 z-[9990] flex flex-col surface-card">
-    <div class="rydora-red flex-1 flex flex-col items-center justify-between pt-20 pb-10 px-6 text-white relative overflow-hidden">
-      <div class="text-5xl font-black tracking-tight">RYDORA</div>
-      <div class="text-center space-y-2 z-10">
-        <div class="text-lg font-bold text-red-50">Maasin City &bull; Macrohon &bull; Southern Leyte</div>
-        <div class="text-base text-red-100">Safe, verified motorcycle rides along the road</div>
-      </div>
-      <div class="w-48 h-24 rounded-full bg-white/10 absolute -bottom-10 -left-10"></div>
-      <div class="w-40 h-40 rounded-full bg-white/10 absolute -bottom-16 -right-8"></div>
-    </div>
-    <div class="surface-card px-6 pt-8 pb-10 space-y-3.5 rounded-t-3xl -mt-5 z-20 shadow-lg">
-      <button onclick="openAuthModal('login')" class="w-full min-h-[56px] py-4 rounded-full bg-zinc-900 text-white font-bold text-lg">Log In</button>
-      <button onclick="openAuthModal('signup')" class="w-full min-h-[56px] py-4 rounded-full bg-rose-100 text-zinc-900 font-bold text-lg border border-rose-200">Sign Up</button>
-      <button onclick="skipToPortal('rider')" class="w-full pt-2 min-h-[48px] text-base text-zinc-600 underline font-semibold">Rider / Admin Portal</button>
-    </div>
-  </div>
-
-  <!-- 3. AUTH MODAL (LARGE, READABLE, EYE TOGGLE) -->
-  <div id="authModal" class="hidden fixed inset-0 z-[9995] bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="surface-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-6 pb-8 max-h-[92dvh] overflow-y-auto space-y-4">
-      <div class="flex justify-between items-center">
-        <h2 id="authTitle" class="text-2xl font-black text-zinc-900">Log In</h2>
-        <button onclick="closeAuthModal()" aria-label="Close" class="text-zinc-600 text-3xl font-bold px-3 py-1 min-h-[48px]">&times;</button>
-      </div>
-
-      <div>
-        <label for="authEmail" class="block text-sm font-bold text-zinc-700 mb-1.5">Email Address</label>
-        <input id="authEmail" type="email" autocomplete="email" placeholder="you@gmail.com" class="w-full border border-zinc-300 rounded-2xl p-4" />
-      </div>
-
-      <div>
-        <label for="authPass" class="block text-sm font-bold text-zinc-700 mb-1.5">Password</label>
-        <div class="relative">
-          <input id="authPass" type="password" autocomplete="current-password" placeholder="Minimum 6 characters" class="w-full border border-zinc-300 rounded-2xl p-4 pr-14" />
-          <button type="button" id="togglePassBtn" onclick="togglePasswordVisibility()" aria-label="Show password" class="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-xl text-zinc-600 hover:text-zinc-900">
-            <!-- Eye (Show) -->
-            <svg id="eyeShowIcon" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-            <!-- Eye Off (Hide) -->
-            <svg id="eyeHideIcon" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.584 10.587a2 2 0 002.828 2.826M9.88 4.24A9.12 9.12 0 0112 4c4.478 0 8.268 2.943 9.542 7a9.97 9.97 0 01-4.132 5.411M6.228 6.228A9.96 9.96 0 002.458 12c1.274 4.057 5.064 7 9.542 7a9.9 9.9 0 004.122-.88" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <div id="signupFields" class="hidden space-y-4 pt-1">
-        <div>
-          <label for="suName" class="block text-sm font-bold text-zinc-700 mb-1.5">Complete Name</label>
-          <input id="suName" placeholder="e.g. Juan Dela Cruz" class="w-full border border-zinc-300 rounded-2xl p-4" />
-        </div>
-        <div>
-          <label for="suPhone" class="block text-sm font-bold text-zinc-700 mb-1.5">Phone Number</label>
-          <input id="suPhone" type="tel" placeholder="09XX XXX XXXX" class="w-full border border-zinc-300 rounded-2xl p-4" />
-        </div>
-        <div>
-          <label for="suAvatar" class="text-sm font-bold text-zinc-700 block mb-1.5">Profile Picture (so Rider knows you)</label>
-          <input id="suAvatar" type="file" accept="image/*" class="w-full text-base border border-zinc-300 rounded-xl p-3 bg-zinc-50" />
-        </div>
-        <div>
-          <label for="suIdType" class="text-sm font-bold text-zinc-700 block mb-1.5">School ID or Government ID</label>
-          <select id="suIdType" class="w-full border border-zinc-300 rounded-2xl p-4 mb-2.5">
-            <option value="School ID">School ID</option>
-            <option value="National ID">National ID (PhilSys)</option>
-            <option value="Driver's License">Driver's License</option>
-            <option value="UMID / Postal / Other Gov ID">UMID / Postal / Other Gov ID</option>
-          </select>
-          <input id="suIdPhoto" type="file" accept="image/*" class="w-full text-base border border-zinc-300 rounded-xl p-3 bg-zinc-50" />
-        </div>
-      </div>
-
-      <p id="authErr" class="text-base text-red-700 font-bold leading-snug"></p>
-      <button id="authSubmitBtn" onclick="handleAuthSubmit()" class="w-full min-h-[56px] py-4 rounded-full rydora-red font-bold text-lg">Continue</button>
-      <div class="flex flex-wrap items-center justify-between gap-2 text-base pt-1">
-        <button id="toggleAuthModeBtn" type="button" onclick="openAuthModal(authMode === 'login' ? 'signup' : 'login')" class="text-zinc-800 underline font-semibold py-1">
-          Need an account? Sign Up
-        </button>
-        <button type="button" onclick="sendPasswordReset()" class="text-red-700 underline font-semibold py-1">
-          Forgot password?
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4. PERMISSION SHEET -->
-  <div id="permModal" class="hidden fixed inset-0 z-[9985] bg-black/55 flex items-end justify-center p-3">
-    <div class="bg-zinc-900 text-white w-full max-w-md rounded-3xl p-6 space-y-4 text-center">
-      <div class="w-12 h-12 mx-auto rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-2xl">&#9678;</div>
-      <h3 class="text-xl font-bold">Allow <span class="text-red-400">Rydora</span> to access location &amp; alerts?</h3>
-      <p class="text-base text-zinc-200">Required for precise road pickup, live rider tracking, and emergency SOS notifications.</p>
-      <div class="space-y-3 pt-1">
-        <button onclick="grantPermissions()" class="w-full min-h-[52px] py-3.5 rounded-full bg-white text-zinc-900 font-bold text-lg">While using the app</button>
-        <button onclick="dismissPermModal()" class="w-full min-h-[52px] py-3.5 rounded-full bg-zinc-800 text-zinc-100 font-semibold text-lg">Not now</button>
-      </div>
-    </div>
+    <div class="text-red-100 text-base mt-2">Maasin City &bull; Macrohon &bull; Southern Leyte</div>
   </div>
 
   <!-- HEADER -->
-  <header class="rydora-red px-4 py-4 flex items-center justify-between shadow-sm">
-    <div class="flex items-center gap-3">
+  <header class="rydora-red px-4 py-3.5 flex items-center justify-between shadow-sm w-full">
+    <div class="flex items-center gap-2.5">
       <span class="text-2xl font-black tracking-tight">RYDORA</span>
-      <span id="netBadge" class="text-xs px-3 py-1 rounded-full bg-white/20 text-white font-bold">Live</span>
+      <span id="netBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-white/20 text-white font-bold">Live</span>
     </div>
-    <button id="logoutBtn" onclick="signOut()" class="hidden text-sm bg-white/20 px-4 py-2 min-h-[40px] rounded-full font-bold">Log Out</button>
+    <button id="logoutBtn" onclick="signOut()" class="hidden text-sm bg-white/20 px-3.5 py-1.5 rounded-full font-bold">Log Out</button>
   </header>
 
   <!-- MAP -->
   <div id="map" class="bg-zinc-200 hidden"></div>
 
-  <!-- ACTIVE PORTAL CONTENT -->
-  <main id="app" class="flex-1 overflow-y-auto px-4 py-4 pb-32 bg-zinc-100"></main>
+  <!-- MAIN CONTENT -->
+  <main id="app" class="flex-1 w-full overflow-y-auto px-4 py-4 pb-28 bg-zinc-100"></main>
 
   <!-- BOTTOM NAV -->
-  <nav class="fixed bottom-0 inset-x-0 surface-card border-t border-zinc-200 grid grid-cols-3 safe-bottom z-50 shadow-md">
-    <button onclick="switchPage('passenger')" id="nav-passenger" class="py-4 min-h-[58px] text-base font-bold text-red-700">Passenger</button>
-    <button onclick="switchPage('rider')" id="nav-rider" class="py-4 min-h-[58px] text-base font-bold text-zinc-500">Rider</button>
-    <button onclick="switchPage('admin')" id="nav-admin" class="py-4 min-h-[58px] text-base font-bold text-zinc-500">Admin</button>
+  <nav class="fixed bottom-0 inset-x-0 surface-card border-t border-zinc-200 grid grid-cols-3 safe-bottom z-50 shadow-lg w-full">
+    <button onclick="switchPage('passenger')" id="nav-passenger" class="py-3.5 min-h-[56px] text-base font-bold text-red-700">Passenger</button>
+    <button onclick="switchPage('rider')" id="nav-rider" class="py-3.5 min-h-[56px] text-base font-bold text-zinc-500">Rider</button>
+    <button onclick="switchPage('admin')" id="nav-admin" class="py-3.5 min-h-[56px] text-base font-bold text-zinc-500">Admin</button>
   </nav>
+
+  <!-- RIDER / ADMIN LOGIN MODAL -->
+  <div id="authModal" class="hidden fixed inset-0 z-[9995] bg-black/70 flex items-center justify-center p-4">
+    <div class="surface-card w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center">
+        <h2 class="text-2xl font-black text-zinc-900">Rider / Admin Login</h2>
+        <button onclick="closeAuthModal()" class="text-zinc-600 text-3xl font-bold px-2">&times;</button>
+      </div>
+      <input id="authEmail" type="email" placeholder="Email Address" class="border border-zinc-300 rounded-2xl p-3.5" />
+      <div class="relative">
+        <input id="authPass" type="password" placeholder="Password" class="border border-zinc-300 rounded-2xl p-3.5 pr-12" />
+        <button type="button" onclick="togglePass()" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 font-bold text-sm">Show</button>
+      </div>
+      <p id="authErr" class="text-sm text-red-700 font-bold"></p>
+      <button onclick="handleStaffLogin()" class="w-full min-h-[54px] rounded-full rydora-red font-bold text-lg">Log In</button>
+    </div>
+  </div>
 
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
-        .catch((err) => console.warn('SW registration failed:', err));
+      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {});
     });
   }
 
   const SUPABASE_URL = 'https://ktdkvmalphxhsvpjfdjo.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt0ZGt2bWFscGh4aHN2cGpmZGpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMTY5NTAsImV4cCI6MjExMzY5Mjk1MH0.CGWjrbN-mT_4kzsimhjDrmqiwWO5D2CJujg3IkWUX4Q';
   const DISPATCHER_PHONE = '+639614263632';
-
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let currentUser = null;
-  let currentProfile = null;
-  let authMode = 'login';
   let currentRideId = localStorage.getItem('rydora_active_ride_id') || null;
   let realtimeSub = null;
-  let gpsWatchId = null;
   let alarmTimer = null;
 
   let pickupPoint = { name: 'Abgao (Poblacion)', lat: 10.1325, lng: 124.8442 };
   let dropoffPoint = { name: 'Ibarra Highway', lat: 10.1189, lng: 124.8622 };
   let activePinMode = 'dropoff';
   let roadAvailable = true;
-  let lastCalc = { km: '2.0', billedKm: 2, fare: 50, source: 'Offline est.' };
+  let lastCalc = { km: '2.0', billedKm: 2, fare: 50, source: 'Est.' };
   let selectedTip = 0;
 
   window.addEventListener('DOMContentLoaded', async () => {
@@ -212,182 +128,39 @@
     setTimeout(() => {
       const sp = document.getElementById('splashScreen');
       sp.style.opacity = '0';
-      setTimeout(() => {
-        sp.classList.add('hidden');
-        if (!currentUser && getPage() === 'passenger') {
-          document.getElementById('welcomeScreen').classList.remove('hidden');
-        } else {
-          render();
-        }
-      }, 400);
-    }, 900);
+      setTimeout(() => { sp.classList.add('hidden'); render(); }, 300);
+    }, 600);
   });
 
-  function togglePasswordVisibility() {
-    const input = document.getElementById('authPass');
-    const showIcon = document.getElementById('eyeShowIcon');
-    const hideIcon = document.getElementById('eyeHideIcon');
-    const btn = document.getElementById('togglePassBtn');
-    const isHidden = input.type === 'password';
-    input.type = isHidden ? 'text' : 'password';
-    showIcon.classList.toggle('hidden', isHidden);
-    hideIcon.classList.toggle('hidden', !isHidden);
-    btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+  function togglePass() {
+    const p = document.getElementById('authPass');
+    p.type = p.type === 'password' ? 'text' : 'password';
   }
-
-  function skipToPortal(page) {
-    document.getElementById('welcomeScreen').classList.add('hidden');
-    switchPage(page);
-  }
-
-  function openAuthModal(mode) {
-    authMode = mode;
-    document.getElementById('authTitle').textContent = mode === 'login' ? 'Log In to Rydora' : 'Create Verified Account';
-    document.getElementById('signupFields').classList.toggle('hidden', mode === 'login');
-    document.getElementById('toggleAuthModeBtn').textContent = mode === 'login' ? 'Need an account? Sign Up' : 'Already have an account? Log In';
-    document.getElementById('authErr').textContent = '';
-    const passInput = document.getElementById('authPass');
-    passInput.type = 'password';
-    passInput.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
-    document.getElementById('eyeShowIcon').classList.remove('hidden');
-    document.getElementById('eyeHideIcon').classList.add('hidden');
-    document.getElementById('authModal').classList.remove('hidden');
-  }
+  function openAuthModal() { document.getElementById('authErr').textContent = ''; document.getElementById('authModal').classList.remove('hidden'); }
   function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
-
-  async function sendPasswordReset() {
-    const errEl = document.getElementById('authErr');
-    const email = document.getElementById('authEmail').value.trim();
-    if (!email) { errEl.textContent = 'Enter your email address first to reset your password.'; return; }
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/Rydora/' });
-    errEl.textContent = error ? error.message : 'Password reset link sent to ' + email;
-  }
-
-  async function uploadFile(bucket, file, folder) {
-    if (!file) return null;
-    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-    const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error } = await sb.storage.from(bucket).upload(path, file, { upsert: true });
-    if (error) throw error;
-    const { data } = sb.storage.from(bucket).getPublicUrl(path);
-    return data.publicUrl;
-  }
-
-  async function handleAuthSubmit() {
-    const errEl = document.getElementById('authErr');
-    const btn = document.getElementById('authSubmitBtn');
-    errEl.textContent = '';
-
-    const email = document.getElementById('authEmail').value.trim();
-    const password = document.getElementById('authPass').value;
-    if (!email || password.length < 6) {
-      errEl.textContent = 'Enter a valid email and 6+ character password.';
-      return;
-    }
-
-    btn.disabled = true;
-    try {
-      if (authMode === 'login') {
-        const { data, error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) {
-          throw new Error(
-            error.message === 'Invalid login credentials'
-              ? 'Wrong email/password, or check your email to confirm this account first.'
-              : error.message
-          );
-        }
-        currentUser = data.user;
-      } else {
-        const fullName = document.getElementById('suName').value.trim();
-        const phone = document.getElementById('suPhone').value.trim();
-        const idType = document.getElementById('suIdType').value;
-        const avatarFile = document.getElementById('suAvatar').files[0];
-        const idFile = document.getElementById('suIdPhoto').files[0];
-
-        if (!fullName || !phone) { errEl.textContent = 'Complete Name and Phone Number are required.'; return; }
-        if (!avatarFile || !idFile) { errEl.textContent = 'Please upload both Profile Picture and School/Gov ID.'; return; }
-
-        const { data, error } = await sb.auth.signUp({ email, password });
-        if (error) throw error;
-        currentUser = data.user;
-
-        if (!data.session) {
-          errEl.textContent = 'Account created! Open your email to confirm before uploading IDs and logging in.';
-          return;
-        }
-
-        let avatarUrl = null;
-        let idUrl = null;
-        try {
-          avatarUrl = await uploadFile('verifications', avatarFile, `avatars/${currentUser.id}`);
-          idUrl = await uploadFile('verifications', idFile, `ids/${currentUser.id}`);
-        } catch (uploadErr) {
-          errEl.textContent = 'Account created, but ID upload failed: ' + uploadErr.message;
-        }
-
-        const { error: profErr } = await sb.from('profiles').upsert([{
-          id: currentUser.id,
-          full_name: fullName,
-          phone,
-          role: 'passenger',
-          avatar_url: avatarUrl,
-          id_type: idType,
-          id_photo_url: idUrl,
-          is_verified: true
-        }]);
-        if (profErr) throw profErr;
-      }
-
-      closeAuthModal();
-      document.getElementById('welcomeScreen').classList.add('hidden');
-      if (!localStorage.getItem('rydora_perm_asked')) {
-        document.getElementById('permModal').classList.remove('hidden');
-      }
-      render();
-    } catch (e) {
-      errEl.textContent = e.message || 'Authentication failed.';
-    } finally {
-      btn.disabled = false;
-    }
-  }
-
-  function grantPermissions() {
-    localStorage.setItem('rydora_perm_asked', '1');
-    document.getElementById('permModal').classList.add('hidden');
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition((pos) => {
-        pickupPoint = { name: `My GPS (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`, lat: pos.coords.latitude, lng: pos.coords.longitude };
-        syncMarkersAndFare(true);
-      });
-    }
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission().catch(() => {});
-    }
-  }
-  function dismissPermModal() {
-    localStorage.setItem('rydora_perm_asked', '1');
-    document.getElementById('permModal').classList.add('hidden');
-  }
 
   async function loadSession() {
     const { data } = await sb.auth.getUser();
     currentUser = data?.user || null;
     document.getElementById('logoutBtn').classList.toggle('hidden', !currentUser);
-    if (currentUser) {
-      const { data: prof } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
-      currentProfile = prof || null;
-    } else {
-      currentProfile = null;
-    }
+  }
+
+  async function handleStaffLogin() {
+    const errEl = document.getElementById('authErr');
+    errEl.textContent = '';
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPass').value;
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { errEl.textContent = error.message; return; }
+    currentUser = data.user;
+    closeAuthModal();
+    render();
   }
 
   async function signOut() {
-    if (gpsWatchId) navigator.geolocation.clearWatch(gpsWatchId);
     if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
-    if (realtimeSub) { sb.removeChannel(realtimeSub); realtimeSub = null; }
     await sb.auth.signOut();
-    currentUser = null; currentProfile = null;
-    document.getElementById('welcomeScreen').classList.remove('hidden');
+    currentUser = null;
     render();
   }
 
@@ -411,9 +184,17 @@
     const pBtn = document.getElementById('modePickupBtn');
     const dBtn = document.getElementById('modeDropoffBtn');
     if (pBtn && dBtn) {
-      pBtn.className = 'min-h-[50px] py-3 rounded-xl text-base font-bold border ' + (mode === 'pickup' ? 'bg-emerald-50 border-emerald-600 text-emerald-800' : 'bg-white border-zinc-300 text-zinc-700');
-      dBtn.className = 'min-h-[50px] py-3 rounded-xl text-base font-bold border ' + (mode === 'dropoff' ? 'bg-rose-50 border-red-600 text-red-800' : 'bg-white border-zinc-300 text-zinc-700');
+      pBtn.className = 'min-h-[48px] py-2.5 rounded-xl text-base font-bold border ' + (mode === 'pickup' ? 'bg-emerald-50 border-emerald-600 text-emerald-800' : 'bg-white border-zinc-300 text-zinc-700');
+      dBtn.className = 'min-h-[48px] py-2.5 rounded-xl text-base font-bold border ' + (mode === 'dropoff' ? 'bg-rose-50 border-red-600 text-red-800' : 'bg-white border-zinc-300 text-zinc-700');
     }
+  }
+
+  function useMyGPS() {
+    if (!navigator.geolocation) return alert('GPS not supported on this phone.');
+    navigator.geolocation.getCurrentPosition((pos) => {
+      pickupPoint = { name: `My GPS (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`, lat: pos.coords.latitude, lng: pos.coords.longitude };
+      syncMarkersAndFare(true);
+    }, () => alert('Please allow Location access to pin your exact pickup.'));
   }
 
   function haversineMeters(lat1, lon1, lat2, lon2) {
@@ -450,10 +231,10 @@
       });
     } else dropoffMarker.setLatLng([dropoffPoint.lat, dropoffPoint.lng]);
 
-    if (fit) map.fitBounds([[pickupPoint.lat, pickupPoint.lng], [dropoffPoint.lat, dropoffPoint.lng]], { padding: [30,30] });
+    if (fit) map.fitBounds([[pickupPoint.lat, pickupPoint.lng], [dropoffPoint.lat, dropoffPoint.lng]], { padding: [24,24] });
 
     const estKm = (haversineMeters(pickupPoint.lat, pickupPoint.lng, dropoffPoint.lat, dropoffPoint.lng) / 1000) * 1.25;
-    lastCalc = { ...calcFareFromKm(estKm), source: 'Offline est.' };
+    lastCalc = { ...calcFareFromKm(estKm), source: 'Est.' };
     roadAvailable = true;
     renderQuoteBox();
 
@@ -463,19 +244,12 @@
         const res = await fetch(url);
         const json = await res.json();
         const route = json?.routes?.[0];
-        const wps = json?.waypoints || [];
-        const offRoadDrop = wps[1] ? haversineMeters(dropoffPoint.lat, dropoffPoint.lng, wps[1].location[1], wps[1].location[0]) : 0;
-
-        if (!route || offRoadDrop > 250) {
-          roadAvailable = false;
-          if (routeLine) map.removeLayer(routeLine);
-        } else {
-          roadAvailable = true;
+        if (route) {
           lastCalc = { ...calcFareFromKm(route.distance / 1000), source: 'Road km' };
           if (routeLine) map.removeLayer(routeLine);
           routeLine = L.geoJSON(route.geometry, { style: { color: '#9f1d20', weight: 4 } }).addTo(map);
+          renderQuoteBox();
         }
-        renderQuoteBox();
       } catch (_) {}
     }
   }
@@ -485,42 +259,14 @@
   function renderQuoteBox() {
     const qBox = document.getElementById('quoteBox');
     const bookBtn = document.getElementById('bookBtn');
-    const warn = document.getElementById('roadWarn');
     if (!qBox) return;
-    if (!roadAvailable) {
-      if (warn) warn.classList.remove('hidden');
-      if (bookBtn) { bookBtn.disabled = true; bookBtn.classList.add('opacity-40'); bookBtn.textContent = 'Unavailable — Move Pin Near Road'; }
-      qBox.innerHTML = `<div class="text-base font-bold text-red-700">Drop-off too far from passable road (isolated/rough area).</div>`;
-      return;
-    }
-    if (warn) warn.classList.add('hidden');
-    if (bookBtn) { bookBtn.disabled = false; bookBtn.classList.remove('opacity-40'); bookBtn.textContent = `Book Rydora • ₱${lastCalc.fare + selectedTip}`; }
+    if (bookBtn) bookBtn.textContent = `Book Rydora • ₱${lastCalc.fare + selectedTip}`;
     qBox.innerHTML = `
       <div>
-        <div class="text-base text-zinc-700">Distance: <b class="text-zinc-900">${lastCalc.km} km</b> (${lastCalc.billedKm} km billed)</div>
-        <div class="text-sm text-zinc-600">Fare ₱${lastCalc.fare} + Tip ₱${selectedTip} &bull; ${lastCalc.source}</div>
+        <div class="text-base font-bold text-zinc-800">${lastCalc.km} km (${lastCalc.source})</div>
+        <div class="text-sm text-zinc-600">Fare ₱${lastCalc.fare} + Tip ₱${selectedTip}</div>
       </div>
       <div class="text-3xl font-black text-red-700">₱${lastCalc.fare + selectedTip}</div>`;
-  }
-
-  function playAlarmBeep() {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      osc.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.25);
-    } catch (_) {}
-  }
-
-  async function triggerSOS(rideId, role) {
-    if (!confirm('Trigger EMERGENCY SOS alert to Rydora Admin?')) return;
-    if (rideId) {
-      await sb.from('rides').update({ sos_triggered: true, sos_triggered_by: role, sos_snoozed: false, updated_at: new Date().toISOString() }).eq('id', rideId);
-    }
-    window.location.href = `sms:${DISPATCHER_PHONE}?body=${encodeURIComponent(`RYDORA SOS (${role}) Ride ID: ${rideId || 'N/A'} - Need immediate help!`)}`;
   }
 
   function getPage() { return new URLSearchParams(window.location.search).get('page') || 'passenger'; }
@@ -542,60 +288,67 @@
     const page = getPage();
     document.getElementById('map').classList.toggle('hidden', page !== 'passenger');
     ['passenger', 'rider', 'admin'].forEach(p => {
-      document.getElementById('nav-' + p).className = 'py-4 min-h-[58px] text-base font-bold ' + (p === page ? 'text-red-700 bg-rose-50' : 'text-zinc-500');
+      document.getElementById('nav-' + p).className = 'py-3.5 min-h-[56px] text-base font-bold ' + (p === page ? 'text-red-700 bg-rose-50' : 'text-zinc-500');
     });
     const app = document.getElementById('app');
     if (page === 'passenger') renderPassenger(app);
     else if (page === 'rider') renderRider(app);
     else renderAdmin(app);
-    setTimeout(() => map.invalidateSize(), 140);
+    setTimeout(() => map.invalidateSize(), 150);
   }
 
-  async function renderPassenger(el) {
-    if (!currentUser) {
-      el.innerHTML = `<div class="surface-card rounded-3xl p-6 text-center space-y-4 shadow-sm border border-zinc-200">
-        <h2 class="font-black text-2xl">Sign in to Book a Ride</h2>
-        <button onclick="openAuthModal('login')" class="w-full min-h-[56px] py-4 rounded-full bg-zinc-900 text-white font-bold text-lg">Log In</button>
-        <button onclick="openAuthModal('signup')" class="w-full min-h-[56px] py-4 rounded-full bg-rose-100 text-zinc-900 font-bold text-lg border border-rose-200">Sign Up (Verified Account)</button>
-      </div>`;
-      return;
-    }
-
+  // NO-ACCOUNT PASSENGER BOOKING
+  function renderPassenger(el) {
+    const savedName = localStorage.getItem('rydora_guest_name') || '';
+    const savedPhone = localStorage.getItem('rydora_guest_phone') || '';
     el.innerHTML = `
-      <div class="space-y-4">
+      <div class="space-y-4 w-full max-w-xl mx-auto">
         <div id="activeTripBox"></div>
         <div class="surface-card rounded-3xl p-5 shadow-sm border border-zinc-200 space-y-4">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3">
-              <img src="${currentProfile?.avatar_url || ''}" onerror="this.style.display='none'" class="w-12 h-12 rounded-full object-cover border" />
-              <div>
-                <div class="text-lg font-bold leading-tight">${currentProfile?.full_name || 'Passenger'}</div>
-                <div class="text-sm text-emerald-700 font-semibold">Verified &bull; ${currentProfile?.phone || ''}</div>
-              </div>
-            </div>
-            <button onclick="grantPermissions()" class="min-h-[44px] text-sm bg-emerald-50 text-emerald-800 font-bold px-4 py-2 rounded-full border border-emerald-200">My GPS</button>
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-black text-zinc-900">Book a Ride (No Account Needed)</h2>
+            <button onclick="useMyGPS()" class="min-h-[40px] text-sm bg-emerald-50 text-emerald-800 font-bold px-3.5 py-1.5 rounded-full border border-emerald-200">My GPS</button>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <button id="modePickupBtn" onclick="setPinMode('pickup')" class="min-h-[50px] py-3 rounded-xl text-base font-bold border">Pin Pickup</button>
-            <button id="modeDropoffBtn" onclick="setPinMode('dropoff')" class="min-h-[50px] py-3 rounded-xl text-base font-bold border">Pin Where To?</button>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="modePickupBtn" onclick="setPinMode('pickup')" class="min-h-[48px] py-2.5 rounded-xl text-base font-bold border">Pin Pickup</button>
+            <button id="modeDropoffBtn" onclick="setPinMode('dropoff')" class="min-h-[48px] py-2.5 rounded-xl text-base font-bold border">Pin Drop-off</button>
           </div>
-          <div id="roadWarn" class="hidden text-base bg-red-50 text-red-700 p-3.5 rounded-xl font-bold">Location is off-road / isolated. Tap closer to the main road.</div>
+
           <div id="quoteBox" class="bg-zinc-50 border border-zinc-200 rounded-2xl p-4 flex justify-between items-center"></div>
-          <div>
-            <div class="text-sm font-bold text-zinc-700 mb-2">Optional Tip for Rider</div>
-            <div class="grid grid-cols-4 gap-2">
-              ${[0, 10, 20, 50].map(t => `<button onclick="setTip(${t})" class="min-h-[48px] py-2.5 rounded-xl text-base font-bold border border-zinc-300 bg-zinc-50">${t === 0 ? 'None' : '₱' + t}</button>`).join('')}
+
+          <div class="space-y-3">
+            <div>
+              <label class="text-sm font-bold text-zinc-700 block mb-1">Full Name</label>
+              <input id="gName" value="${savedName}" placeholder="Enter your full name" class="border border-zinc-300 rounded-2xl p-3.5" />
+            </div>
+            <div>
+              <label class="text-sm font-bold text-zinc-700 block mb-1">Contact Number</label>
+              <input id="gPhone" type="tel" value="${savedPhone}" placeholder="09XX XXX XXXX" class="border border-zinc-300 rounded-2xl p-3.5" />
+            </div>
+            <div>
+              <label class="text-sm font-bold text-zinc-700 block mb-1">Your Selfie / Picture (so Rider recognizes you)</label>
+              <input id="gAvatar" type="file" accept="image/*" capture="user" class="border border-zinc-300 rounded-2xl p-3 bg-zinc-50 text-base" />
             </div>
           </div>
-          <select id="payMethod" class="w-full border border-zinc-300 rounded-2xl p-4">
+
+          <div>
+            <div class="text-sm font-bold text-zinc-700 mb-1.5">Optional Tip</div>
+            <div class="grid grid-cols-4 gap-2">
+              ${[0, 10, 20, 50].map(t => `<button onclick="setTip(${t})" class="min-h-[46px] py-2 rounded-xl text-base font-bold border border-zinc-300 bg-zinc-50">${t === 0 ? 'None' : '₱' + t}</button>`).join('')}
+            </div>
+          </div>
+
+          <select id="payMethod" class="border border-zinc-300 rounded-2xl p-3.5">
             <option value="CASH">Cash</option>
             <option value="GCASH">GCash</option>
             <option value="MARIBANK">MariBank</option>
           </select>
-          <button id="bookBtn" onclick="bookRide()" class="w-full min-h-[56px] rydora-red font-bold py-4 rounded-full text-lg">Book Rydora</button>
-          <div class="grid grid-cols-2 gap-3">
-            <a href="sms:${DISPATCHER_PHONE}" class="min-h-[50px] flex items-center justify-center rounded-full bg-amber-100 text-amber-900 text-base font-bold">SMS Fallback</a>
-            <button onclick="triggerSOS(currentRideId, 'PASSENGER')" class="min-h-[50px] rounded-full bg-red-600 text-white text-base font-bold">SOS Emergency</button>
+
+          <button id="bookBtn" onclick="bookGuestRide()" class="w-full min-h-[56px] rydora-red font-bold py-4 rounded-full text-lg shadow-md">Book Rydora</button>
+          <div class="grid grid-cols-2 gap-2.5">
+            <a href="sms:${DISPATCHER_PHONE}" class="min-h-[48px] flex items-center justify-center rounded-full bg-amber-100 text-amber-900 text-base font-bold">SMS Fallback</a>
+            <button onclick="triggerSOS(currentRideId, 'PASSENGER')" class="min-h-[48px] rounded-full bg-red-600 text-white text-base font-bold">SOS</button>
           </div>
         </div>
       </div>`;
@@ -605,19 +358,44 @@
     subscribeRides(loadActivePassengerRide);
   }
 
-  async function bookRide() {
-    if (!roadAvailable) return;
+  async function bookGuestRide() {
+    const name = document.getElementById('gName').value.trim();
+    const phone = document.getElementById('gPhone').value.trim();
+    const avatarFile = document.getElementById('gAvatar').files[0];
+    if (!name || !phone) return alert('Please enter your Full Name and Contact Number.');
+
+    localStorage.setItem('rydora_guest_name', name);
+    localStorage.setItem('rydora_guest_phone', phone);
+
+    const btn = document.getElementById('bookBtn');
+    btn.disabled = true;
+    btn.textContent = 'Booking...';
+
+    let avatarUrl = null;
+    if (avatarFile) {
+      const ext = (avatarFile.name.split('.').pop() || 'jpg').toLowerCase();
+      const path = `avatars/guest/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error: upErr } = await sb.storage.from('verifications').upload(path, avatarFile, { upsert: true });
+      if (!upErr) {
+        avatarUrl = sb.storage.from('verifications').getPublicUrl(path).data.publicUrl;
+      }
+    }
+
     const { data, error } = await sb.from('rides').insert([{
-      passenger_id: currentUser.id,
-      passenger_name: currentProfile?.full_name || 'Passenger',
-      passenger_phone: currentProfile?.phone || 'N/A',
+      passenger_name: name,
+      passenger_phone: phone,
+      passenger_avatar_url: avatarUrl,
       pickup_zone: pickupPoint.name, pickup_lat: pickupPoint.lat, pickup_lng: pickupPoint.lng,
       dropoff_zone: dropoffPoint.name, dropoff_lat: dropoffPoint.lat, dropoff_lng: dropoffPoint.lng,
       distance_km: lastCalc.km, estimated_fare: lastCalc.fare, tip_amount: selectedTip,
       payment_method: document.getElementById('payMethod').value,
       status: 'SEARCHING'
     }]).select().single();
-    if (error) return alert(error.message);
+
+    btn.disabled = false;
+    renderQuoteBox();
+    if (error) return alert('Booking failed: ' + error.message);
+
     currentRideId = data.id;
     localStorage.setItem('rydora_active_ride_id', data.id);
     loadActivePassengerRide();
@@ -631,29 +409,34 @@
     let riderHtml = '';
     if (r.rider_id) {
       const { data: rd } = await sb.from('riders').select('*').eq('id', r.rider_id).single();
-      const { data: rp } = await sb.from('profiles').select('full_name, phone, avatar_url').eq('id', r.rider_id).single();
-      riderHtml = `<div class="mt-3 p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200 flex items-center justify-between"><div><div class="text-base font-black">${rp?.full_name || 'Assigned Rider'}</div><div class="text-sm text-zinc-600">${rd?.bike_model || 'Motorcycle'} &bull; <b>${rd?.bike_color || 'N/A'}</b></div><div class="text-sm font-bold text-red-700">Plate: ${rd?.plate_number || 'N/A'}</div></div><div class="text-right"><div class="text-base font-black text-amber-500">&#9733; ${Number(rd?.rating_avg || 5).toFixed(1)}</div><div class="text-sm text-zinc-500">${rd?.total_rides || 0} trips</div></div></div>`;
+      const { data: rp } = await sb.from('profiles').select('full_name, phone').eq('id', r.rider_id).single();
+      riderHtml = `
+        <div class="mt-3 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1">
+          <div class="text-base font-black text-zinc-900">Rider: ${rp?.full_name || 'Verified Rider'}</div>
+          <div class="text-sm text-zinc-700">Unit: <b>${rd?.bike_model || 'Motorcycle'}</b> &bull; Color: <b>${rd?.bike_color || 'N/A'}</b></div>
+          <div class="text-base font-black text-red-700">Plate #: ${rd?.plate_number || 'N/A'}</div>
+        </div>`;
     }
-    const feedbackHtml = (r.status === 'COMPLETED' && !r.passenger_rating) ? `<div class="mt-3 pt-3 border-t border-zinc-200 space-y-2.5"><div class="text-base font-bold">Rate your rider's safety &amp; road knowledge:</div><select id="fbStars" class="w-full border rounded-xl p-3"><option value="5">&#9733;&#9733;&#9733;&#9733;&#9733; (5 - Very Safe)</option><option value="4">&#9733;&#9733;&#9733;&#9733; (4 - Good)</option><option value="3">&#9733;&#9733;&#9733; (3 - Okay)</option><option value="2">&#9733;&#9733; (2 - Needs Improvement)</option><option value="1">&#9733; (1 - Unsafe)</option></select><input id="fbText" placeholder="Optional feedback..." class="w-full border rounded-xl p-3" /><button onclick="sendFeedback('${r.id}')" class="w-full min-h-[50px] py-3 rounded-full bg-zinc-900 text-white text-base font-bold">Submit Feedback</button></div>` : '';
-    box.innerHTML = `<div class="surface-card rounded-3xl p-4 shadow-sm border border-red-200"><div class="flex justify-between items-center"><span class="text-base font-black uppercase text-red-700">${r.status}</span><span class="text-base font-bold">₱${r.estimated_fare} ${r.tip_amount > 0 ? '+ ₱' + r.tip_amount + ' tip' : ''}</span></div>${riderHtml}${feedbackHtml}</div>`;
+    box.innerHTML = `<div class="surface-card rounded-3xl p-4 shadow-sm border-2 border-red-600"><div class="flex justify-between items-center"><span class="text-base font-black uppercase text-red-700">${r.status}</span><span class="text-lg font-black">₱${r.estimated_fare + (r.tip_amount || 0)}</span></div>${riderHtml}</div>`;
   }
 
-  async function sendFeedback(rideId) {
-    const rating = Number(document.getElementById('fbStars').value);
-    const text = document.getElementById('fbText').value.trim();
-    await sb.rpc('submit_ride_feedback', { p_ride_id: rideId, p_rating: rating, p_feedback: text });
-    alert('Thank you for your feedback!');
-    localStorage.removeItem('rydora_active_ride_id');
-    currentRideId = null;
-    loadActivePassengerRide();
+  async function triggerSOS(rideId, role) {
+    if (!confirm('Send EMERGENCY SOS to Rydora Admin?')) return;
+    if (rideId) await sb.from('rides').update({ sos_triggered: true, sos_triggered_by: role, sos_snoozed: false }).eq('id', rideId);
+    window.location.href = `sms:${DISPATCHER_PHONE}?body=${encodeURIComponent(`RYDORA SOS (${role}) Ride: ${rideId || 'N/A'}`)}`;
   }
 
+  // RIDER PORTAL (Login Required - Verified ID / Unit / Color / Plate)
   async function renderRider(el) {
     if (!currentUser) {
-      el.innerHTML = `<div class="surface-card rounded-3xl p-6 text-center space-y-4 border border-zinc-200"><h2 class="font-black text-2xl">Rider Login</h2><button onclick="openAuthModal('login')" class="w-full min-h-[56px] py-4 rounded-full rydora-red font-bold text-lg">Log In as Rider</button></div>`;
+      el.innerHTML = `<div class="surface-card rounded-3xl p-6 text-center space-y-4 border border-zinc-200 max-w-md mx-auto mt-6">
+        <h2 class="font-black text-2xl">Rider Portal</h2>
+        <p class="text-base text-zinc-600">Verified riders with license, unit, color &amp; plate number.</p>
+        <button onclick="openAuthModal()" class="w-full min-h-[54px] rounded-full rydora-red font-bold text-lg">Log In as Rider</button>
+      </div>`;
       return;
     }
-    el.innerHTML = `<div class="space-y-3"><h2 class="font-black text-xl">Rider Queue</h2><div id="riderQueue" class="space-y-3 text-base text-zinc-600">Loading...</div></div>`;
+    el.innerHTML = `<div class="space-y-3 max-w-xl mx-auto"><h2 class="font-black text-xl">Rider Queue</h2><div id="riderQueue" class="space-y-3">Loading...</div></div>`;
     loadRiderQueue();
     subscribeRides(loadRiderQueue);
   }
@@ -662,41 +445,54 @@
     const box = document.getElementById('riderQueue');
     if (!box) return;
     const { data: rides } = await sb.from('rides').select('*').or(`status.eq.SEARCHING,rider_id.eq.${currentUser.id}`).neq('status', 'COMPLETED').neq('status', 'CANCELLED').order('created_at', { ascending: false });
-    if (!rides?.length) { box.innerHTML = `<div class="surface-card p-5 rounded-2xl text-center border text-base">No active rides.</div>`; return; }
-    box.innerHTML = rides.map(r => `<div class="surface-card rounded-2xl p-4 shadow-sm border space-y-3"><div class="flex justify-between gap-2"><div><b class="text-lg">${r.passenger_name}</b><div class="text-sm text-zinc-600">${r.pickup_zone} &rarr; ${r.dropoff_zone}</div></div><div class="text-right"><b class="text-red-700 text-xl">₱${r.estimated_fare}</b><div class="text-sm text-emerald-700 font-bold">${r.tip_amount > 0 ? '+₱' + r.tip_amount + ' TIP' : ''}</div></div></div><div class="grid grid-cols-2 gap-2.5">${r.status === 'SEARCHING' ? `<button onclick="acceptRide('${r.id}')" class="col-span-2 min-h-[52px] rounded-full rydora-red font-bold text-base">Accept Ride</button>` : r.status === 'ACCEPTED' ? `<button onclick="setRideStatus('${r.id}','ARRIVED')" class="min-h-[52px] rounded-full bg-blue-600 text-white font-bold text-base">Arrived</button>` : r.status === 'ARRIVED' ? `<button onclick="setRideStatus('${r.id}','ON_TRIP')" class="min-h-[52px] rounded-full bg-amber-500 text-white font-bold text-base">Start Trip</button>` : `<button onclick="setRideStatus('${r.id}','COMPLETED')" class="min-h-[52px] rounded-full bg-emerald-600 text-white font-bold text-base">Drop Off / Complete</button>`}${r.status !== 'SEARCHING' ? `<button onclick="triggerSOS('${r.id}','RIDER')" class="min-h-[52px] rounded-full bg-red-600 text-white font-bold text-base">Rider SOS</button>` : ''}</div></div>`).join('');
+    if (!rides?.length) { box.innerHTML = `<div class="surface-card p-5 rounded-2xl text-center border text-base">No active rides right now.</div>`; return; }
+    box.innerHTML = rides.map(r => `
+      <div class="surface-card rounded-2xl p-4 shadow-sm border space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            ${r.passenger_avatar_url ? `<img src="${r.passenger_avatar_url}" class="w-14 h-14 rounded-full object-cover border" />` : `<div class="w-14 h-14 rounded-full bg-zinc-200 flex items-center justify-center font-bold text-zinc-600">No Pic</div>`}
+            <div>
+              <b class="text-lg">${r.passenger_name}</b>
+              <div class="text-sm text-zinc-600">${r.passenger_phone}</div>
+              <div class="text-sm text-zinc-700">${r.pickup_zone} &rarr; <b>${r.dropoff_zone}</b></div>
+            </div>
+          </div>
+          <div class="text-right">
+            <b class="text-red-700 text-xl">₱${r.estimated_fare}</b>
+            <div class="text-sm text-emerald-700 font-bold">${r.tip_amount > 0 ? '+₱' + r.tip_amount + ' TIP' : ''}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          ${r.status === 'SEARCHING' ? `<button onclick="acceptRide('${r.id}')" class="col-span-2 min-h-[50px] rounded-full rydora-red font-bold text-base">Accept Ride</button>` : r.status === 'ACCEPTED' ? `<button onclick="setRideStatus('${r.id}','ARRIVED')" class="min-h-[50px] rounded-full bg-blue-600 text-white font-bold text-base">Arrived</button>` : r.status === 'ARRIVED' ? `<button onclick="setRideStatus('${r.id}','ON_TRIP')" class="min-h-[50px] rounded-full bg-amber-500 text-white font-bold text-base">Start Trip</button>` : `<button onclick="setRideStatus('${r.id}','COMPLETED')" class="min-h-[50px] rounded-full bg-emerald-600 text-white font-bold text-base">Complete</button>`}
+          ${r.status !== 'SEARCHING' ? `<button onclick="triggerSOS('${r.id}','RIDER')" class="min-h-[50px] rounded-full bg-red-600 text-white font-bold text-base">SOS</button>` : ''}
+        </div>
+      </div>`).join('');
   }
 
   async function acceptRide(id) { await sb.rpc('accept_ride', { p_ride_id: id }); loadRiderQueue(); }
-  async function setRideStatus(id, status) { await sb.from('rides').update({ status, updated_at: new Date().toISOString() }).eq('id', id); loadRiderQueue(); }
+  async function setRideStatus(id, status) { await sb.from('rides').update({ status }).eq('id', id); loadRiderQueue(); }
 
+  // ADMIN PORTAL
   async function renderAdmin(el) {
     if (!currentUser) {
-      el.innerHTML = `<div class="surface-card rounded-3xl p-6 text-center space-y-4 border border-zinc-200"><h2 class="font-black text-2xl">Admin Monitor</h2><button onclick="openAuthModal('login')" class="w-full min-h-[56px] py-4 rounded-full bg-zinc-900 text-white font-bold text-lg">Log In as Admin</button></div>`;
+      el.innerHTML = `<div class="surface-card rounded-3xl p-6 text-center space-y-4 border border-zinc-200 max-w-md mx-auto mt-6">
+        <h2 class="font-black text-2xl">Admin Monitor</h2>
+        <button onclick="openAuthModal()" class="w-full min-h-[54px] rounded-full bg-zinc-900 text-white font-bold text-lg">Log In as Admin</button>
+      </div>`;
       return;
     }
-    el.innerHTML = `<div class="space-y-3"><div id="sosBanner"></div><div class="surface-card rounded-2xl p-4 border shadow-sm"><h2 class="font-black text-xl">Rydora Admin Monitor</h2><p class="text-sm text-zinc-600">Live riders, passengers, destinations, fares &amp; tips</p></div><div id="adminRides" class="space-y-3"></div></div>`;
+    el.innerHTML = `<div class="space-y-3 max-w-xl mx-auto"><div id="sosBanner"></div><div class="surface-card rounded-2xl p-4 border shadow-sm"><h2 class="font-black text-xl">Rydora Admin Monitor</h2></div><div id="adminRides" class="space-y-3"></div></div>`;
     loadAdminRides();
     subscribeRides(loadAdminRides);
   }
 
   async function loadAdminRides() {
     const box = document.getElementById('adminRides');
-    const banner = document.getElementById('sosBanner');
     if (!box) return;
     const { data: rides } = await sb.from('rides').select('*').order('created_at', { ascending: false }).limit(30);
     if (!rides) return;
-    const activeSOS = rides.find(r => r.sos_triggered && !r.sos_snoozed);
-    if (activeSOS) {
-      banner.innerHTML = `<div class="sos-alarm text-white p-4 rounded-2xl shadow-lg flex items-center justify-between gap-2"><div><div class="font-black text-base">EMERGENCY SOS ALARM!</div><div class="text-sm">${activeSOS.passenger_name} &bull; ${activeSOS.pickup_zone} &rarr; ${activeSOS.dropoff_zone}</div></div><button onclick="snoozeSOS('${activeSOS.id}')" class="bg-white text-red-700 font-black text-base px-4 py-2 rounded-full">Snooze</button></div>`;
-      if (!alarmTimer) alarmTimer = setInterval(playAlarmBeep, 1200);
-    } else {
-      banner.innerHTML = '';
-      if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
-    }
-    box.innerHTML = rides.map(r => `<div class="surface-card rounded-2xl p-4 border ${r.sos_triggered ? 'border-red-600' : 'border-zinc-200'} space-y-1.5"><div class="flex justify-between gap-2"><b class="text-base">${r.passenger_name} <span class="text-sm text-zinc-500">(${r.passenger_phone})</span></b><span class="text-base font-black text-red-700">₱${r.estimated_fare} + ₱${r.tip_amount || 0} tip</span></div><div class="text-base text-zinc-700">${r.pickup_zone} &rarr; <b>${r.dropoff_zone}</b> (${r.distance_km} km)</div><div class="text-sm font-bold text-zinc-500">${r.status} ${r.passenger_rating ? '&bull; &#9733;' + r.passenger_rating : ''}</div></div>`).join('');
+    box.innerHTML = rides.map(r => `<div class="surface-card rounded-2xl p-4 border space-y-1"><div class="flex justify-between"><b>${r.passenger_name} (${r.passenger_phone})</b><span class="font-black text-red-700">₱${r.estimated_fare + (r.tip_amount || 0)}</span></div><div class="text-sm text-zinc-700">${r.pickup_zone} &rarr; <b>${r.dropoff_zone}</b></div><div class="text-xs font-bold text-zinc-500">${r.status}</div></div>`).join('');
   }
-
-  async function snoozeSOS(id) { await sb.from('rides').update({ sos_snoozed: true }).eq('id', id); loadAdminRides(); }
 </script>
 </body>
 </html>
