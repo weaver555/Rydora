@@ -144,7 +144,7 @@
     </div>
   </div>
 
-  <!-- 2. FULL-SCREEN SEARCH / WHERE TO? SCREEN (Exact 2nd screenshot layout) -->
+  <!-- 2. FULL-SCREEN SEARCH / WHERE TO? SCREEN -->
   <div id="searchScreen" class="hidden fixed inset-0 z-40 bg-white flex flex-col">
     <div class="safe-top px-4 pt-3 pb-3 border-b border-zinc-100 space-y-2.5">
       <div class="flex items-start gap-2.5">
@@ -202,9 +202,7 @@
         <input id="gAvatar" type="file" accept="image/*" capture="user" class="border border-zinc-300 rounded-xl p-2.5 bg-zinc-50 text-sm" />
       </div>
 
-      <div class="grid grid-cols-4 gap-2">
-        ${[0, 10, 20, 50].map(t => `<button type="button" onclick="setTip(${t})" class="py-2 rounded-xl text-sm font-bold border border-zinc-300 bg-zinc-50">${t === 0 ? 'No tip' : '+₱' + t}</button>`).join('')}
-      </div>
+      <div id="tipButtons" class="grid grid-cols-4 gap-2"></div>
 
       <select id="payMethod" class="border border-zinc-300 rounded-xl p-3">
         <option value="CASH">Cash</option>
@@ -450,13 +448,30 @@
     if (bookBtn) bookBtn.textContent = `Confirm Booking • ₱${total}`;
   }
 
-  function setTip(t) { selectedTip = t; updateFareUI(); }
+  function renderTipButtons() {
+    const box = document.getElementById('tipButtons');
+    if (!box) return;
+    box.innerHTML = [0, 10, 20, 50].map((t) => {
+      const active = selectedTip === t;
+      const cls = active
+        ? 'py-2.5 rounded-xl text-sm font-bold border-2 border-red-600 bg-rose-50 text-red-800'
+        : 'py-2.5 rounded-xl text-sm font-bold border border-zinc-300 bg-zinc-50 text-zinc-800';
+      return `<button type="button" onclick="setTip(${t})" class="${cls}">${t === 0 ? 'No tip' : '+₱' + t}</button>`;
+    }).join('');
+  }
+
+  function setTip(t) {
+    selectedTip = t;
+    renderTipButtons();
+    updateFareUI();
+  }
 
   function openBookingSheet() {
     document.getElementById('gName').value = localStorage.getItem('rydora_guest_name') || '';
     document.getElementById('gPhone').value = localStorage.getItem('rydora_guest_phone') || '';
     document.getElementById('bookModalTitle').textContent = vehicleType === 'car' ? 'Confirm Rydora Car' : 'Confirm MotoTaxi';
     document.getElementById('bookRouteText').textContent = `${pickupPoint.name} → ${dropoffPoint.name}`;
+    renderTipButtons();
     updateFareUI();
     document.getElementById('bookingSheet').classList.remove('hidden');
   }
