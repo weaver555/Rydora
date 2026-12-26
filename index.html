@@ -19,28 +19,28 @@
     html, body {
       height: 100%; width: 100%; min-height: 100dvh; margin: 0; padding: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: clamp(16px, 4.4vw, 19px);
+      font-size: 16px;
       background: #f4f4f5 !important; color: #18181b !important;
       overflow: hidden; overscroll-behavior: none; touch-action: none;
       -webkit-text-size-adjust: 100%;
     }
     #map { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 1; touch-action: none; }
     .ui-lock, .ui-lock * { touch-action: pan-y; }
-    .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom, 14px), 14px); }
-    .safe-top { padding-top: max(env(safe-area-inset-top, 12px), 12px); }
+    .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom, 12px), 12px); }
+    .safe-top { padding-top: max(env(safe-area-inset-top, 10px), 10px); }
     .rydora-red { background-color: #9f1d20 !important; color: #ffffff !important; }
-    .sheet-card-title { font-size: clamp(1.15rem, 5vw, 1.45rem); font-weight: 800; line-height: 1.15; }
-    .sheet-card-sub { font-size: clamp(0.9rem, 3.8vw, 1.05rem); }
-    .sheet-row-title { font-size: clamp(1.15rem, 5vw, 1.4rem); font-weight: 800; }
-    .sheet-cta { font-size: clamp(1.1rem, 4.8vw, 1.35rem); font-weight: 800; }
-    .pin-badge { font-size: 34px; line-height: 1; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.35)); }
+    .sheet-card-title { font-size: 16px; font-weight: 800; line-height: 1.15; }
+    .sheet-card-sub { font-size: 13px; }
+    .sheet-row-title { font-size: 15px; font-weight: 800; }
+    .sheet-cta { font-size: 15px; font-weight: 800; }
+    .pin-badge { font-size: 30px; line-height: 1; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.35)); }
     .veh-badge {
-      font-size: 32px; line-height: 1; background: #fff1f2; border: 3px solid #9f1d20;
-      border-radius: 9999px; width: 48px; height: 48px;
+      font-size: 28px; line-height: 1; background: #fff1f2; border: 3px solid #9f1d20;
+      border-radius: 9999px; width: 42px; height: 42px;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.28);
     }
-    input, select { background-color: #fafafa !important; color: #18181b !important; font-size: 17px !important; width: 100%; }
+    input, select { background-color: #fafafa !important; color: #18181b !important; font-size: 16px !important; width: 100%; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -50,58 +50,58 @@
 
   <!-- PASSENGER HUD -->
   <div id="passengerHomeUI" class="ui-lock pointer-events-none fixed inset-0 z-20 flex flex-col justify-between">
-    <div class="pointer-events-auto safe-top px-3.5 pt-3 space-y-2.5">
+    <div class="pointer-events-auto safe-top px-3.5 pt-2.5 space-y-2">
       <div class="flex items-center gap-2">
-        <button onclick="openSearchScreen()" class="flex-1 bg-white/95 backdrop-blur rounded-full shadow-md px-4 py-3.5 flex items-center gap-3 text-left border border-zinc-200">
-          <span class="text-xl">🔍</span>
-          <span id="topSearchLabel" class="text-lg text-zinc-700 font-semibold truncate">Where to?</span>
+        <button onclick="openSearchScreen()" class="flex-1 bg-white/95 backdrop-blur rounded-full shadow-md px-4 py-2.5 flex items-center gap-2.5 text-left border border-zinc-200">
+          <span class="text-base">🔍</span>
+          <span id="topSearchLabel" class="text-sm text-zinc-700 font-semibold truncate">Where to?</span>
         </button>
-        <button onclick="locatePassenger(true)" aria-label="Live GPS" class="min-w-[52px] min-h-[52px] rounded-full bg-white/95 shadow-md flex items-center justify-center text-2xl border border-zinc-200">🎯</button>
+        <button onclick="locatePassenger(true)" aria-label="Live GPS" class="min-w-[44px] min-h-[44px] rounded-full bg-white/95 shadow-md flex items-center justify-center text-lg border border-zinc-200">🎯</button>
       </div>
-      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        <button onclick="quickPlace('Ichon, Macrohon', 10.1052, 124.8835)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Ichon</button>
-        <button onclick="quickPlace('Macrohon Centro', 10.0805, 124.9410)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Macrohon</button>
-        <button onclick="quickPlace('Abgao, Maasin', 10.1325, 124.8442)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Maasin</button>
-        <button onclick="quickPlace('Combado', 10.1319, 124.8286)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Combado</button>
-        <button onclick="quickPlace('Dongon', 10.1456, 124.8351)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Dongon</button>
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="quickPlace('Ichon, Macrohon', 10.1052, 124.8835)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-3.5 py-1.5 text-sm font-semibold text-zinc-800 border border-zinc-200">📍 Ichon</button>
+        <button onclick="quickPlace('Macrohon Centro', 10.0805, 124.9410)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-3.5 py-1.5 text-sm font-semibold text-zinc-800 border border-zinc-200">📍 Macrohon</button>
+        <button onclick="quickPlace('Abgao, Maasin', 10.1325, 124.8442)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-3.5 py-1.5 text-sm font-semibold text-zinc-800 border border-zinc-200">📍 Maasin</button>
+        <button onclick="quickPlace('Combado', 10.1319, 124.8286)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-3.5 py-1.5 text-sm font-semibold text-zinc-800 border border-zinc-200">📍 Combado</button>
+        <button onclick="quickPlace('Dongon', 10.1456, 124.8351)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-3.5 py-1.5 text-sm font-semibold text-zinc-800 border border-zinc-200">📍 Dongon</button>
       </div>
     </div>
 
     <div class="pointer-events-auto safe-bottom">
       <div id="activeTripBox" class="px-3.5 mb-2"></div>
-      <div class="bg-white rounded-t-[28px] shadow-[0_-8px_28px_rgba(0,0,0,0.16)] px-4 pt-3 pb-4 space-y-3 border-t border-zinc-100">
-        <div class="w-12 h-1.5 bg-zinc-300 rounded-full mx-auto"></div>
+      <div class="bg-white rounded-t-3xl shadow-[0_-6px_22px_rgba(0,0,0,0.14)] px-3.5 pt-2.5 pb-3.5 space-y-2.5 border-t border-zinc-100">
+        <div class="w-10 h-1 bg-zinc-300 rounded-full mx-auto"></div>
 
-        <div id="pinModeStrip" class="hidden grid grid-cols-2 gap-2.5">
-          <button id="modePickupBtn" onclick="setPinMode('pickup')" class="min-h-[48px] rounded-2xl font-bold border">📌 Pickup</button>
-          <button id="modeDropoffBtn" onclick="setPinMode('dropoff')" class="min-h-[48px] rounded-2xl font-bold border">🏍️ Drop-off</button>
+        <div id="pinModeStrip" class="hidden grid grid-cols-2 gap-2">
+          <button id="modePickupBtn" onclick="setPinMode('pickup')" class="min-h-[40px] rounded-xl text-sm font-bold border">📌 Pickup</button>
+          <button id="modeDropoffBtn" onclick="setPinMode('dropoff')" class="min-h-[40px] rounded-xl text-sm font-bold border">🏍️ Drop-off</button>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <button id="vehMotoBtn" onclick="chooseVehicle('moto')" class="min-h-[136px] bg-rose-50 border-2 border-red-600 rounded-3xl px-3 py-4 flex flex-col items-center justify-center gap-1.5 shadow-sm">
-            <span class="text-[52px] leading-none">🛵</span>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="vehMotoBtn" onclick="chooseVehicle('moto')" class="min-h-[104px] bg-rose-50 border-2 border-red-600 rounded-2xl px-3 py-3 flex flex-col items-center justify-center gap-1 shadow-sm">
+            <span class="text-4xl leading-none">🛵</span>
             <span class="sheet-card-title text-zinc-900">MotoTaxi</span>
             <span class="sheet-card-sub font-semibold text-zinc-600">From ₱50</span>
           </button>
-          <button id="vehCarBtn" onclick="chooseVehicle('car')" class="min-h-[136px] bg-rose-50/70 border-2 border-transparent rounded-3xl px-3 py-4 flex flex-col items-center justify-center gap-1.5 shadow-sm">
-            <span class="text-[52px] leading-none">🚗</span>
+          <button id="vehCarBtn" onclick="chooseVehicle('car')" class="min-h-[104px] bg-rose-50/70 border-2 border-transparent rounded-2xl px-3 py-3 flex flex-col items-center justify-center gap-1 shadow-sm">
+            <span class="text-4xl leading-none">🚗</span>
             <span class="sheet-card-title text-zinc-900">Rydora Car</span>
             <span class="sheet-card-sub font-semibold text-zinc-600">From ₱120</span>
           </button>
         </div>
 
         <div class="flex items-stretch gap-2">
-          <button onclick="openSearchScreen()" class="flex-1 min-h-[68px] bg-white border-2 border-zinc-200 rounded-2xl px-4 py-3 flex items-center justify-between shadow-sm min-w-0">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="text-2xl shrink-0">📌</span>
+          <button onclick="openSearchScreen()" class="flex-1 min-h-[56px] bg-white border border-zinc-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between shadow-sm min-w-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-xl shrink-0">📌</span>
               <div class="text-left min-w-0">
                 <div id="sheetDropLabel" class="sheet-row-title text-zinc-900 truncate">Pin location</div>
-                <div id="sheetFareLabel" class="text-sm font-medium text-zinc-600 truncate">Tap map or search destination</div>
+                <div id="sheetFareLabel" class="text-xs font-medium text-zinc-600 truncate">Tap map or search destination</div>
               </div>
             </div>
-            <span class="text-zinc-400 text-2xl font-black pl-2 shrink-0">›</span>
+            <span class="text-zinc-400 text-xl font-bold pl-1 shrink-0">›</span>
           </button>
-          <button id="openBookSheetBtn" onclick="openBookingSheet()" class="hidden rydora-red sheet-cta px-5 rounded-2xl shadow-md shrink-0 whitespace-nowrap">Book • ₱50</button>
+          <button id="openBookSheetBtn" onclick="openBookingSheet()" class="hidden rydora-red sheet-cta px-4 rounded-2xl shadow-md shrink-0 whitespace-nowrap">Book • ₱50</button>
         </div>
       </div>
     </div>
@@ -109,51 +109,51 @@
 
   <!-- SEARCH SCREEN -->
   <div id="searchScreen" class="ui-lock hidden fixed inset-0 z-40 bg-white flex flex-col">
-    <div class="safe-top px-4 pt-3 pb-3 border-b border-zinc-100 space-y-2.5">
-      <div class="flex items-start gap-2.5">
-        <button onclick="closeSearchScreen()" class="mt-2 text-2xl font-bold px-1">←</button>
+    <div class="safe-top px-3.5 pt-2.5 pb-3 border-b border-zinc-100 space-y-2">
+      <div class="flex items-start gap-2">
+        <button onclick="closeSearchScreen()" class="mt-1.5 text-xl font-bold px-1">←</button>
         <div class="flex-1 space-y-2">
-          <input id="searchPickupInput" value="Current location" readonly onclick="closeSearchScreen(); setPinMode('pickup');" class="rounded-xl border border-zinc-200 px-3.5 py-3 font-semibold bg-zinc-50" />
-          <input id="searchDropInput" placeholder="Search barangay, landmark, or street..." oninput="onSearchInput(this.value)" class="rounded-xl border-2 border-zinc-900 px-3.5 py-3 font-semibold bg-white" />
+          <input id="searchPickupInput" value="Current location" readonly onclick="closeSearchScreen(); setPinMode('pickup');" class="rounded-xl border border-zinc-200 px-3 py-2.5 text-sm font-semibold bg-zinc-50" />
+          <input id="searchDropInput" placeholder="Search barangay, landmark, or street..." oninput="onSearchInput(this.value)" class="rounded-xl border-2 border-zinc-900 px-3 py-2.5 text-sm font-semibold bg-white" />
         </div>
       </div>
     </div>
-    <div id="placesList" class="flex-1 overflow-y-auto px-4 py-2 divide-y divide-zinc-100"></div>
-    <div class="safe-bottom p-4 flex justify-center">
-      <button onclick="closeSearchScreen(); setPinMode('dropoff');" class="min-h-[54px] bg-rose-50 border border-rose-200 font-bold px-6 py-3 rounded-full shadow-md text-lg">🗺️ Pin on Map</button>
+    <div id="placesList" class="flex-1 overflow-y-auto px-3.5 py-2 divide-y divide-zinc-100"></div>
+    <div class="safe-bottom p-3.5 flex justify-center">
+      <button onclick="closeSearchScreen(); setPinMode('dropoff');" class="min-h-[46px] bg-rose-50 border border-rose-200 font-bold px-5 py-2.5 rounded-full shadow-md text-sm">🗺️ Pin on Map</button>
     </div>
   </div>
 
   <!-- BOOKING CONFIRMATION SHEET -->
   <div id="bookingSheet" class="ui-lock hidden fixed inset-0 z-50 bg-black/55 flex items-end justify-center">
-    <div class="bg-white w-full max-w-lg rounded-t-3xl p-5 safe-bottom space-y-3.5 max-h-[90dvh] overflow-y-auto">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl p-4 safe-bottom space-y-3 max-h-[90dvh] overflow-y-auto">
       <div class="flex justify-between items-center">
         <div>
-          <h2 id="bookModalTitle" class="text-2xl font-black text-zinc-900">Confirm MotoTaxi</h2>
-          <p id="bookRouteText" class="text-sm text-zinc-600">Pickup → Drop-off</p>
+          <h2 id="bookModalTitle" class="text-lg font-black text-zinc-900">Confirm MotoTaxi</h2>
+          <p id="bookRouteText" class="text-xs text-zinc-600">Pickup → Drop-off</p>
         </div>
-        <button onclick="closeBookingSheet()" class="text-3xl font-bold text-zinc-500 px-2">&times;</button>
+        <button onclick="closeBookingSheet()" class="text-2xl font-bold text-zinc-500 px-2">&times;</button>
       </div>
-      <div id="modalFareCard" class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex justify-between items-center"></div>
+      <div id="modalFareCard" class="bg-rose-50 border border-rose-200 rounded-2xl p-3 flex justify-between items-center"></div>
       <div>
-        <label class="text-sm font-bold text-zinc-700 block mb-1">Full Name</label>
-        <input id="gName" placeholder="Enter your full name" class="border border-zinc-300 rounded-xl p-3.5" />
-      </div>
-      <div>
-        <label class="text-sm font-bold text-zinc-700 block mb-1">Contact Number</label>
-        <input id="gPhone" type="tel" placeholder="09XX XXX XXXX" class="border border-zinc-300 rounded-xl p-3.5" />
+        <label class="text-xs font-bold text-zinc-700 block mb-1">Full Name</label>
+        <input id="gName" placeholder="Enter your full name" class="border border-zinc-300 rounded-xl p-2.5 text-sm" />
       </div>
       <div>
-        <label class="text-sm font-bold text-zinc-700 block mb-1">Your Selfie (so Rider knows you)</label>
-        <input id="gAvatar" type="file" accept="image/*" capture="user" class="border border-zinc-300 rounded-xl p-2.5 bg-zinc-50 text-base" />
+        <label class="text-xs font-bold text-zinc-700 block mb-1">Contact Number</label>
+        <input id="gPhone" type="tel" placeholder="09XX XXX XXXX" class="border border-zinc-300 rounded-xl p-2.5 text-sm" />
+      </div>
+      <div>
+        <label class="text-xs font-bold text-zinc-700 block mb-1">Your Selfie (so Rider knows you)</label>
+        <input id="gAvatar" type="file" accept="image/*" capture="user" class="border border-zinc-300 rounded-xl p-2 bg-zinc-50 text-xs" />
       </div>
       <div id="tipButtons" class="grid grid-cols-4 gap-2"></div>
-      <select id="payMethod" class="border border-zinc-300 rounded-xl p-3.5">
+      <select id="payMethod" class="border border-zinc-300 rounded-xl p-2.5 text-sm">
         <option value="CASH">Cash</option>
         <option value="GCASH">GCash</option>
         <option value="MARIBANK">MariBank</option>
       </select>
-      <button id="bookBtn" onclick="bookGuestRide()" class="w-full min-h-[58px] rydora-red font-black py-4 rounded-full text-xl shadow-md">Book Now</button>
+      <button id="bookBtn" onclick="bookGuestRide()" class="w-full min-h-[50px] rydora-red font-bold py-3 rounded-full text-base shadow-md">Confirm Booking</button>
     </div>
   </div>
 
@@ -193,8 +193,8 @@
   const map = L.map('map', { zoomControl: false, touchZoom: true, doubleClickZoom: true, scrollWheelZoom: true }).setView([10.118, 124.865], 13);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OSM' }).addTo(map);
 
-  const getPickupIcon = () => L.divIcon({ className: '', html: '<div class="pin-badge">📌</div>', iconSize: [36, 36], iconAnchor: [18, 32] });
-  const getDropoffIcon = () => L.divIcon({ className: '', html: `<div class="veh-badge">${vehicleType === 'car' ? '🚗' : '🏍️'}</div>`, iconSize: [48, 48], iconAnchor: [24, 24] });
+  const getPickupIcon = () => L.divIcon({ className: '', html: '<div class="pin-badge">📌</div>', iconSize: [32, 32], iconAnchor: [16, 28] });
+  const getDropoffIcon = () => L.divIcon({ className: '', html: `<div class="veh-badge">${vehicleType === 'car' ? '🚗' : '🏍️'}</div>`, iconSize: [42, 42], iconAnchor: [21, 21] });
 
   let pickupMarker = null, dropoffMarker = null, routeLine = null;
 
@@ -209,14 +209,14 @@
   function setPinMode(mode) {
     activePinMode = mode;
     document.getElementById('pinModeStrip').classList.remove('hidden');
-    document.getElementById('modePickupBtn').className = 'min-h-[48px] rounded-2xl font-bold border ' + (mode === 'pickup' ? 'bg-amber-50 border-amber-500 text-amber-900' : 'bg-zinc-50 border-zinc-200 text-zinc-600');
-    document.getElementById('modeDropoffBtn').className = 'min-h-[48px] rounded-2xl font-bold border ' + (mode === 'dropoff' ? 'bg-rose-50 border-red-600 text-red-800' : 'bg-zinc-50 border-zinc-200 text-zinc-600');
+    document.getElementById('modePickupBtn').className = 'min-h-[40px] rounded-xl text-sm font-bold border ' + (mode === 'pickup' ? 'bg-amber-50 border-amber-500 text-amber-900' : 'bg-zinc-50 border-zinc-200 text-zinc-600');
+    document.getElementById('modeDropoffBtn').className = 'min-h-[40px] rounded-xl text-sm font-bold border ' + (mode === 'dropoff' ? 'bg-rose-50 border-red-600 text-red-800' : 'bg-zinc-50 border-zinc-200 text-zinc-600');
   }
 
   function chooseVehicle(type) {
     vehicleType = type;
-    document.getElementById('vehMotoBtn').className = 'min-h-[136px] bg-rose-50 rounded-3xl px-3 py-4 flex flex-col items-center justify-center gap-1.5 shadow-sm border-2 ' + (type === 'moto' ? 'border-red-600' : 'border-transparent');
-    document.getElementById('vehCarBtn').className = 'min-h-[136px] bg-rose-50/70 rounded-3xl px-3 py-4 flex flex-col items-center justify-center gap-1.5 shadow-sm border-2 ' + (type === 'car' ? 'border-red-600' : 'border-transparent');
+    document.getElementById('vehMotoBtn').className = 'min-h-[104px] bg-rose-50 rounded-2xl px-3 py-3 flex flex-col items-center justify-center gap-1 shadow-sm border-2 ' + (type === 'moto' ? 'border-red-600' : 'border-transparent');
+    document.getElementById('vehCarBtn').className = 'min-h-[104px] bg-rose-50/70 rounded-2xl px-3 py-3 flex flex-col items-center justify-center gap-1 shadow-sm border-2 ' + (type === 'car' ? 'border-red-600' : 'border-transparent');
     if (dropoffMarker) dropoffMarker.setIcon(getDropoffIcon());
     syncRoute(false);
   }
@@ -231,10 +231,10 @@
 
   function renderPlaces(items) {
     document.getElementById('placesList').innerHTML = items.map(p => `
-      <button onclick="quickPlace('${p.name.replace(/'/g, "\\'")}', ${p.lat}, ${p.lng}); closeSearchScreen();" class="w-full py-3.5 flex items-center gap-3 text-left">
-        <span class="w-10 h-10 rounded-full bg-zinc-100 flex items-center justify-center text-lg">📍</span>
+      <button onclick="quickPlace('${p.name.replace(/'/g, "\\'")}', ${p.lat}, ${p.lng}); closeSearchScreen();" class="w-full py-3 flex items-center gap-3 text-left">
+        <span class="w-9 h-9 rounded-full bg-zinc-100 flex items-center justify-center text-base">📍</span>
         <div class="min-w-0 flex-1">
-          <div class="font-bold text-base text-zinc-900 truncate">${p.name}</div>
+          <div class="font-bold text-sm text-zinc-900 truncate">${p.name}</div>
           <div class="text-xs text-zinc-500 truncate">${p.sub || 'Southern Leyte'}</div>
         </div>
       </button>`).join('');
@@ -309,7 +309,7 @@
           if (wp1) { dropoffPoint.lat = wp1[1]; dropoffPoint.lng = wp1[0]; dropoffMarker.setLatLng([wp1[1], wp1[0]]); }
           lastCalc = { ...calcFare(route.distance / 1000, route.duration), source: 'Road km' };
           if (routeLine) map.removeLayer(routeLine);
-          routeLine = L.geoJSON(route.geometry, { style: { color: '#9f1d20', weight: 5, dashArray: vehicleType === 'car' ? '' : '8 8' } }).addTo(map);
+          routeLine = L.geoJSON(route.geometry, { style: { color: '#9f1d20', weight: 4, dashArray: vehicleType === 'car' ? '' : '7 7' } }).addTo(map);
           updateFareUI();
         }
       } catch (_) {}
@@ -317,7 +317,7 @@
 
     if (fit) {
       map.fitBounds([[pickupPoint.lat, pickupPoint.lng], [dropoffPoint.lat, dropoffPoint.lng]], {
-        paddingTopLeft: [28, 118], paddingBottomRight: [28, 275], maxZoom: 15
+        paddingTopLeft: [24, 108], paddingBottomRight: [24, 240], maxZoom: 15
       });
     }
   }
@@ -327,7 +327,7 @@
     if (!box) return;
     box.innerHTML = [0, 10, 20, 50].map(t => {
       const active = selectedTip === t;
-      const cls = active ? 'min-h-[48px] rounded-xl text-base font-bold border-2 border-red-600 bg-rose-50 text-red-800' : 'min-h-[48px] rounded-xl text-base font-bold border border-zinc-300 bg-zinc-50 text-zinc-800';
+      const cls = active ? 'min-h-[40px] rounded-xl text-xs font-bold border-2 border-red-600 bg-rose-50 text-red-800' : 'min-h-[40px] rounded-xl text-xs font-bold border border-zinc-300 bg-zinc-50 text-zinc-800';
       return `<button type="button" onclick="setTip(${t})" class="${cls}">${t === 0 ? 'No tip' : '+₱' + t}</button>`;
     }).join('');
   }
@@ -342,7 +342,7 @@
     btn.classList.remove('hidden');
     btn.textContent = `Book • ₱${total}`;
     const card = document.getElementById('modalFareCard');
-    if (card) card.innerHTML = `<div><div class="font-bold text-zinc-800">${vehicleType === 'car' ? '🚗 Rydora Car' : '🛵 MotoTaxi'} • ${lastCalc.km} km (~${lastCalc.etaMin} min)</div><div class="text-sm text-zinc-600">Fare ₱${lastCalc.fare} + Tip ₱${selectedTip}</div></div><div class="text-3xl font-black text-red-700">₱${total}</div>`;
+    if (card) card.innerHTML = `<div><div class="text-sm font-bold text-zinc-800">${vehicleType === 'car' ? '🚗 Rydora Car' : '🛵 MotoTaxi'} • ${lastCalc.km} km (~${lastCalc.etaMin} min)</div><div class="text-xs text-zinc-600">Fare ₱${lastCalc.fare} + Tip ₱${selectedTip}</div></div><div class="text-2xl font-black text-red-700">₱${total}</div>`;
     const bookBtn = document.getElementById('bookBtn');
     if (bookBtn) bookBtn.textContent = `Confirm Booking • ₱${total}`;
   }
@@ -388,7 +388,7 @@
     if (!currentRideId) return;
     const { data: r } = await sb.from('rides').select('*').eq('id', currentRideId).single();
     if (!r) return;
-    document.getElementById('activeTripBox').innerHTML = `<div class="bg-white rounded-2xl p-3.5 shadow-lg border-2 border-red-600 flex justify-between items-center"><span class="text-sm font-black uppercase text-red-700">${r.status}</span><span class="text-base font-black">₱${r.estimated_fare + (r.tip_amount || 0)}</span></div>`;
+    document.getElementById('activeTripBox').innerHTML = `<div class="bg-white rounded-2xl p-3 shadow-lg border-2 border-red-600 flex justify-between items-center"><span class="text-xs font-black uppercase text-red-700">${r.status}</span><span class="text-sm font-black">₱${r.estimated_fare + (r.tip_amount || 0)}</span></div>`;
   }
 
   window.addEventListener('DOMContentLoaded', () => {
