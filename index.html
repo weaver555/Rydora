@@ -8,201 +8,123 @@
   <meta name="color-scheme" content="light only" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./logo.png" />
-  <title>Rydora — Maasin City & Southern Leyte</title>
+  <title>Rydora — Passenger Rides</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root { color-scheme: light only; }
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
     html, body {
-      height: 100%;
-      width: 100%;
-      min-height: 100dvh;
-      margin: 0;
-      padding: 0;
+      height: 100%; width: 100%; min-height: 100dvh; margin: 0; padding: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: clamp(16px, 4.4vw, 19px);
-      background: #f4f4f5 !important;
-      color: #18181b !important;
-      overflow: hidden;
-      overscroll-behavior: none;
-      touch-action: none;
+      background: #f4f4f5 !important; color: #18181b !important;
+      overflow: hidden; overscroll-behavior: none; touch-action: none;
       -webkit-text-size-adjust: 100%;
     }
-    #map {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100dvh;
-      z-index: 1;
-      touch-action: none;
-    }
-    .ui-lock, .ui-lock * {
-      touch-action: pan-y;
-    }
-    .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom, 12px), 12px); }
+    #map { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 1; touch-action: none; }
+    .ui-lock, .ui-lock * { touch-action: pan-y; }
+    .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom, 14px), 14px); }
     .safe-top { padding-top: max(env(safe-area-inset-top, 12px), 12px); }
     .rydora-red { background-color: #9f1d20 !important; color: #ffffff !important; }
-    .surface-card { background-color: #ffffff !important; color: #18181b !important; }
-    .sheet-card-title {
-      font-size: clamp(1.15rem, 5vw, 1.45rem);
-      font-weight: 800;
-      line-height: 1.15;
-    }
-    .sheet-card-sub {
-      font-size: clamp(0.9rem, 3.8vw, 1.05rem);
-    }
-    .sheet-row-title {
-      font-size: clamp(1.15rem, 5vw, 1.4rem);
-      font-weight: 800;
-    }
-    .sheet-cta {
-      font-size: clamp(1.1rem, 4.8vw, 1.35rem);
-      font-weight: 800;
-    }
-    .cartoon-pin {
-      font-size: 34px;
-      line-height: 1;
-      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.35));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .cartoon-moto {
-      font-size: 34px;
-      line-height: 1;
-      background: #fff1f2;
-      border: 3px solid #9f1d20;
-      border-radius: 9999px;
-      width: 48px;
-      height: 48px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    .sheet-card-title { font-size: clamp(1.15rem, 5vw, 1.45rem); font-weight: 800; line-height: 1.15; }
+    .sheet-card-sub { font-size: clamp(0.9rem, 3.8vw, 1.05rem); }
+    .sheet-row-title { font-size: clamp(1.15rem, 5vw, 1.4rem); font-weight: 800; }
+    .sheet-cta { font-size: clamp(1.1rem, 4.8vw, 1.35rem); font-weight: 800; }
+    .pin-badge { font-size: 34px; line-height: 1; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.35)); }
+    .veh-badge {
+      font-size: 32px; line-height: 1; background: #fff1f2; border: 3px solid #9f1d20;
+      border-radius: 9999px; width: 48px; height: 48px;
+      display: flex; align-items: center; justify-content: center;
       box-shadow: 0 4px 12px rgba(0,0,0,0.28);
     }
-    input, select, textarea {
-      background-color: #fafafa !important;
-      color: #18181b !important;
-      font-size: 17px !important;
-      width: 100%;
-    }
+    input, select { background-color: #fafafa !important; color: #18181b !important; font-size: 17px !important; width: 100%; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="relative min-h-dvh w-full">
-
-  <!-- FULL-SCREEN INTERACTIVE MAP (ONLY element allowed to pinch/zoom) -->
   <div id="map"></div>
 
-  <!-- 1. PASSENGER HOME OVERLAY -->
+  <!-- PASSENGER HUD -->
   <div id="passengerHomeUI" class="ui-lock pointer-events-none fixed inset-0 z-20 flex flex-col justify-between">
-    <!-- Top floating Search + Chips -->
     <div class="pointer-events-auto safe-top px-3.5 pt-3 space-y-2.5">
       <div class="flex items-center gap-2">
         <button onclick="openSearchScreen()" class="flex-1 bg-white/95 backdrop-blur rounded-full shadow-md px-4 py-3.5 flex items-center gap-3 text-left border border-zinc-200">
-          <span class="text-xl text-zinc-500">🔍</span>
-          <span id="topSearchLabel" class="text-lg text-zinc-600 font-semibold truncate">Where to?</span>
+          <span class="text-xl">🔍</span>
+          <span id="topSearchLabel" class="text-lg text-zinc-700 font-semibold truncate">Where to?</span>
         </button>
-        <button onclick="useMyGPS()" aria-label="My GPS" class="w-13 h-13 min-w-[52px] min-h-[52px] rounded-full bg-white/95 shadow-md flex items-center justify-center text-2xl border border-zinc-200">🎯</button>
+        <button onclick="locatePassenger(true)" aria-label="Live GPS" class="min-w-[52px] min-h-[52px] rounded-full bg-white/95 shadow-md flex items-center justify-center text-2xl border border-zinc-200">🎯</button>
       </div>
       <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        <button onclick="quickSelectDropoff('Ichon, Macrohon', 10.1066, 124.8758)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Ichon</button>
-        <button onclick="quickSelectDropoff('Macrohon Centro', 10.0805, 124.9410)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Macrohon</button>
-        <button onclick="quickSelectDropoff('Abgao, Maasin', 10.1325, 124.8442)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Maasin</button>
-        <button onclick="quickSelectDropoff('Combado', 10.1319, 124.8286)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Combado</button>
-        <button onclick="quickSelectDropoff('Dongon', 10.1456, 124.8351)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Dongon</button>
+        <button onclick="quickPlace('Ichon, Macrohon', 10.1052, 124.8835)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Ichon</button>
+        <button onclick="quickPlace('Macrohon Centro', 10.0805, 124.9410)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Macrohon</button>
+        <button onclick="quickPlace('Abgao, Maasin', 10.1325, 124.8442)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Maasin</button>
+        <button onclick="quickPlace('Combado', 10.1319, 124.8286)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Combado</button>
+        <button onclick="quickPlace('Dongon', 10.1456, 124.8351)" class="shrink-0 bg-white/95 shadow-sm rounded-full px-4 py-2.5 text-base font-bold text-zinc-800 border border-zinc-200">📍 Dongon</button>
       </div>
     </div>
 
-    <!-- CHUNKY GRAB-PROPORTION BOTTOM SHEET -->
-    <div class="pointer-events-auto pb-[72px]">
+    <div class="pointer-events-auto safe-bottom">
       <div id="activeTripBox" class="px-3.5 mb-2"></div>
-
       <div class="bg-white rounded-t-[28px] shadow-[0_-8px_28px_rgba(0,0,0,0.16)] px-4 pt-3 pb-4 space-y-3 border-t border-zinc-100">
         <div class="w-12 h-1.5 bg-zinc-300 rounded-full mx-auto"></div>
 
-        <!-- Touch mode toggle (only shows when user taps Pin location / Choose on Map) -->
         <div id="pinModeStrip" class="hidden grid grid-cols-2 gap-2.5">
-          <button id="modePickupBtn" onclick="setPinMode('pickup')" class="min-h-[50px] py-2.5 rounded-2xl font-bold border">📌 Tap Pickup</button>
-          <button id="modeDropoffBtn" onclick="setPinMode('dropoff')" class="min-h-[50px] py-2.5 rounded-2xl font-bold border">🏍️ Tap Drop-off</button>
+          <button id="modePickupBtn" onclick="setPinMode('pickup')" class="min-h-[48px] rounded-2xl font-bold border">📌 Pickup</button>
+          <button id="modeDropoffBtn" onclick="setPinMode('dropoff')" class="min-h-[48px] rounded-2xl font-bold border">🏍️ Drop-off</button>
         </div>
 
-        <!-- Chunky 2-card vehicle picker -->
         <div class="grid grid-cols-2 gap-3">
-          <button id="vehMotoBtn" onclick="chooseVehicle('moto')" class="min-h-[138px] bg-rose-50 hover:bg-rose-100 border-2 border-red-600 rounded-3xl px-3 py-4 flex flex-col items-center justify-center gap-1.5 shadow-sm transition">
-            <span class="text-[54px] leading-none">🛵</span>
+          <button id="vehMotoBtn" onclick="chooseVehicle('moto')" class="min-h-[136px] bg-rose-50 border-2 border-red-600 rounded-3xl px-3 py-4 flex flex-col items-center justify-center gap-1.5 shadow-sm">
+            <span class="text-[52px] leading-none">🛵</span>
             <span class="sheet-card-title text-zinc-900">MotoTaxi</span>
             <span class="sheet-card-sub font-semibold text-zinc-600">From ₱50</span>
           </button>
-          <button id="vehCarBtn" onclick="chooseVehicle('car')" class="min-h-[138px] bg-rose-50/70 hover:bg-rose-100 border-2 border-transparent rounded-3xl px-3 py-4 flex flex-col items-center justify-center gap-1.5 shadow-sm transition">
-            <span class="text-[54px] leading-none">🚗</span>
+          <button id="vehCarBtn" onclick="chooseVehicle('car')" class="min-h-[136px] bg-rose-50/70 border-2 border-transparent rounded-3xl px-3 py-4 flex flex-col items-center justify-center gap-1.5 shadow-sm">
+            <span class="text-[52px] leading-none">🚗</span>
             <span class="sheet-card-title text-zinc-900">Rydora Car</span>
             <span class="sheet-card-sub font-semibold text-zinc-600">From ₱120</span>
           </button>
         </div>
 
-        <!-- Merged Pin location + Book action row (no stacked second button) -->
         <div class="flex items-stretch gap-2">
           <button onclick="openSearchScreen()" class="flex-1 min-h-[68px] bg-white border-2 border-zinc-200 rounded-2xl px-4 py-3 flex items-center justify-between shadow-sm min-w-0">
             <div class="flex items-center gap-3 min-w-0">
               <span class="text-2xl shrink-0">📌</span>
               <div class="text-left min-w-0">
                 <div id="sheetDropLabel" class="sheet-row-title text-zinc-900 truncate">Pin location</div>
-                <div id="sheetFareLabel" class="text-sm font-medium text-zinc-600 truncate">Tap map to set pickup &amp; drop-off</div>
+                <div id="sheetFareLabel" class="text-sm font-medium text-zinc-600 truncate">Tap map or search destination</div>
               </div>
             </div>
             <span class="text-zinc-400 text-2xl font-black pl-2 shrink-0">›</span>
           </button>
-
-          <button id="openBookSheetBtn" onclick="openBookingSheet()" class="hidden rydora-red sheet-cta px-5 rounded-2xl shadow-md shrink-0 whitespace-nowrap">
-            Book • ₱50
-          </button>
+          <button id="openBookSheetBtn" onclick="openBookingSheet()" class="hidden rydora-red sheet-cta px-5 rounded-2xl shadow-md shrink-0 whitespace-nowrap">Book • ₱50</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 2. FULL-SCREEN SEARCH / WHERE TO? SCREEN -->
+  <!-- SEARCH SCREEN -->
   <div id="searchScreen" class="ui-lock hidden fixed inset-0 z-40 bg-white flex flex-col">
     <div class="safe-top px-4 pt-3 pb-3 border-b border-zinc-100 space-y-2.5">
       <div class="flex items-start gap-2.5">
-        <button onclick="closeSearchScreen()" class="mt-2 text-2xl font-bold text-zinc-800 px-1">←</button>
-        <div class="flex flex-col items-center pt-3 gap-1">
-          <span class="text-lg">📌</span>
-          <span class="w-0.5 h-6 bg-zinc-300 rounded-full"></span>
-          <span id="searchDropIcon" class="text-lg">🏍️</span>
-        </div>
+        <button onclick="closeSearchScreen()" class="mt-2 text-2xl font-bold px-1">←</button>
         <div class="flex-1 space-y-2">
-          <input id="searchPickupInput" value="Current location" readonly onclick="closeSearchScreen(); setPinMode('pickup');" class="rounded-xl border border-zinc-200 px-3.5 py-3 text-base font-semibold bg-zinc-50" />
-          <input id="searchDropInput" placeholder="Where to?" oninput="filterPlaces(this.value)" class="rounded-xl border-2 border-zinc-900 px-3.5 py-3 text-base font-semibold bg-white" />
+          <input id="searchPickupInput" value="Current location" readonly onclick="closeSearchScreen(); setPinMode('pickup');" class="rounded-xl border border-zinc-200 px-3.5 py-3 font-semibold bg-zinc-50" />
+          <input id="searchDropInput" placeholder="Search barangay, landmark, or street..." oninput="onSearchInput(this.value)" class="rounded-xl border-2 border-zinc-900 px-3.5 py-3 font-semibold bg-white" />
         </div>
-      </div>
-
-      <div class="flex gap-2 pt-1 pl-9">
-        <span class="px-4 py-1.5 rounded-full bg-rose-50 text-zinc-900 text-sm font-bold">Recent</span>
-        <span class="px-4 py-1.5 rounded-full bg-zinc-100 text-zinc-600 text-sm font-semibold">Suggested</span>
-        <span class="px-4 py-1.5 rounded-full bg-zinc-100 text-zinc-600 text-sm font-semibold">Southern Leyte</span>
       </div>
     </div>
-
     <div id="placesList" class="flex-1 overflow-y-auto px-4 py-2 divide-y divide-zinc-100"></div>
-
     <div class="safe-bottom p-4 flex justify-center">
-      <button onclick="closeSearchScreen(); setPinMode('dropoff');" class="min-h-[54px] bg-rose-50 border border-rose-200 text-zinc-900 font-bold px-6 py-3 rounded-full shadow-md flex items-center gap-2 text-lg">
-        <span>🗺️</span> Choose on Map
-      </button>
+      <button onclick="closeSearchScreen(); setPinMode('dropoff');" class="min-h-[54px] bg-rose-50 border border-rose-200 font-bold px-6 py-3 rounded-full shadow-md text-lg">🗺️ Pin on Map</button>
     </div>
   </div>
 
-  <!-- 3. GUEST BOOKING DETAILS MODAL -->
+  <!-- BOOKING CONFIRMATION SHEET -->
   <div id="bookingSheet" class="ui-lock hidden fixed inset-0 z-50 bg-black/55 flex items-end justify-center">
     <div class="bg-white w-full max-w-lg rounded-t-3xl p-5 safe-bottom space-y-3.5 max-h-[90dvh] overflow-y-auto">
       <div class="flex justify-between items-center">
@@ -212,9 +134,7 @@
         </div>
         <button onclick="closeBookingSheet()" class="text-3xl font-bold text-zinc-500 px-2">&times;</button>
       </div>
-
       <div id="modalFareCard" class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex justify-between items-center"></div>
-
       <div>
         <label class="text-sm font-bold text-zinc-700 block mb-1">Full Name</label>
         <input id="gName" placeholder="Enter your full name" class="border border-zinc-300 rounded-xl p-3.5" />
@@ -227,297 +147,212 @@
         <label class="text-sm font-bold text-zinc-700 block mb-1">Your Selfie (so Rider knows you)</label>
         <input id="gAvatar" type="file" accept="image/*" capture="user" class="border border-zinc-300 rounded-xl p-2.5 bg-zinc-50 text-base" />
       </div>
-
       <div id="tipButtons" class="grid grid-cols-4 gap-2"></div>
-
       <select id="payMethod" class="border border-zinc-300 rounded-xl p-3.5">
         <option value="CASH">Cash</option>
         <option value="GCASH">GCash</option>
         <option value="MARIBANK">MariBank</option>
       </select>
-
       <button id="bookBtn" onclick="bookGuestRide()" class="w-full min-h-[58px] rydora-red font-black py-4 rounded-full text-xl shadow-md">Book Now</button>
     </div>
   </div>
 
-  <!-- 4. RIDER / ADMIN FULL-SCREEN VIEW -->
-  <div id="portalView" class="ui-lock hidden fixed inset-0 z-30 bg-zinc-100 overflow-y-auto px-4 pt-5 pb-28"></div>
-
-  <!-- 5. RIDER / ADMIN LOGIN MODAL -->
-  <div id="authModal" class="ui-lock hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl">
-      <div class="flex justify-between items-center">
-        <h2 class="text-2xl font-black text-zinc-900">Rider / Admin Login</h2>
-        <button onclick="closeAuthModal()" class="text-zinc-600 text-3xl font-bold px-2">&times;</button>
-      </div>
-      <input id="authEmail" type="email" placeholder="Email Address" class="border border-zinc-300 rounded-2xl p-3.5" />
-      <div class="relative">
-        <input id="authPass" type="password" placeholder="Password" class="border border-zinc-300 rounded-2xl p-3.5 pr-16" />
-        <button type="button" onclick="togglePass()" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 font-bold text-sm">Show</button>
-      </div>
-      <p id="authErr" class="text-sm text-red-700 font-bold"></p>
-      <button onclick="handleStaffLogin()" class="w-full min-h-[54px] rounded-full rydora-red font-bold text-lg">Log In</button>
-    </div>
-  </div>
-
-  <!-- BOTTOM NAVIGATION -->
-  <nav class="ui-lock fixed bottom-0 inset-x-0 bg-white border-t border-zinc-200 grid grid-cols-3 safe-bottom z-30">
-    <button onclick="switchPage('passenger')" id="nav-passenger" class="py-2.5 flex flex-col items-center gap-0.5 text-red-700 font-bold text-sm">
-      <span class="text-2xl leading-none">🏠</span><span>Home</span>
-    </button>
-    <button onclick="switchPage('rider')" id="nav-rider" class="py-2.5 flex flex-col items-center gap-0.5 text-zinc-500 font-bold text-sm">
-      <span class="text-2xl leading-none">🏍️</span><span>Rider</span>
-    </button>
-    <button onclick="switchPage('admin')" id="nav-admin" class="py-2.5 flex flex-col items-center gap-0.5 text-zinc-500 font-bold text-sm">
-      <span class="text-2xl leading-none">🛡️</span><span>Admin</span>
-    </button>
-  </nav>
-
 <script>
-  // Strictly block multi-touch page zoom outside the Leaflet map
-  document.addEventListener('gesturestart', (e) => {
-    if (!e.target.closest('#map')) e.preventDefault();
-  }, { passive: false });
-
-  document.addEventListener('touchstart', (e) => {
-    if (e.touches.length > 1 && !e.target.closest('#map')) {
-      e.preventDefault();
-    }
-  }, { passive: false });
-
-  document.addEventListener('touchmove', (e) => {
-    if (e.touches.length > 1 && !e.target.closest('#map')) {
-      e.preventDefault();
-    }
-  }, { passive: false });
-
-  // Extra guard: if Android browser still triggers visualViewport zoom, snap UI back
+  document.addEventListener('gesturestart', (e) => { if (!e.target.closest('#map')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchstart', (e) => { if (e.touches.length > 1 && !e.target.closest('#map')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && !e.target.closest('#map')) e.preventDefault(); }, { passive: false });
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => {
-      if (window.visualViewport.scale > 1.01) {
-        document.body.style.transform = `scale(${1 / window.visualViewport.scale})`;
-        document.body.style.transformOrigin = 'top left';
-      } else {
-        document.body.style.transform = '';
-      }
+      document.body.style.transform = window.visualViewport.scale > 1.01 ? `scale(${1 / window.visualViewport.scale})` : '';
+      document.body.style.transformOrigin = 'top left';
     });
   }
-
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {});
-    });
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {}));
   }
 
   const SUPABASE_URL = 'https://ktdkvmalphxhsvpjfdjo.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt0ZGt2bWFscGh4aHN2cGpmZGpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMTY5NTAsImV4cCI6MjExMzY5Mjk1MH0.CGWjrbN-mT_4kzsimhjDrmqiwWO5D2CJujg3IkWUX4Q';
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  const PRESET_PLACES = [
-    { name: 'Pin location', sub: 'Tap anywhere on the map freely', lat: 10.1066, lng: 124.8758 },
-    { name: 'Ichon, Macrohon', sub: 'National Highway, Macrohon', lat: 10.1066, lng: 124.8758 },
-    { name: 'Amparo, Macrohon', sub: 'Macrohon, Southern Leyte', lat: 10.0956, lng: 124.8961 },
+  const PRESETS = [
+    { name: 'Ichon, Macrohon', sub: 'National Highway, Macrohon', lat: 10.1052, lng: 124.8835 },
     { name: 'Macrohon Centro', sub: 'Town Proper, Macrohon', lat: 10.0805, lng: 124.9410 },
-    { name: 'Abgao, Maasin City', sub: 'Maasin City Poblacion', lat: 10.1325, lng: 124.8442 },
+    { name: 'Abgao, Maasin City', sub: 'Maasin Poblacion', lat: 10.1325, lng: 124.8442 },
     { name: 'Combado, Maasin City', sub: 'Maasin City', lat: 10.1319, lng: 124.8286 },
-    { name: 'Ibarra, Maasin City', sub: 'Ibarra Highway', lat: 10.1189, lng: 124.8622 },
     { name: 'Dongon, Maasin City', sub: 'Maasin City', lat: 10.1456, lng: 124.8351 }
   ];
 
-  let currentUser = null;
-  let currentRideId = localStorage.getItem('rydora_active_ride_id') || null;
-  let realtimeSub = null;
-  let vehicleType = 'moto';
-  let activePinMode = 'dropoff';
-  let selectedTip = 0;
-
+  let vehicleType = 'moto', activePinMode = 'dropoff', selectedTip = 0;
   let pickupPoint = { name: 'Current location', lat: 10.1325, lng: 124.8442 };
-  let dropoffPoint = { name: 'Pin location', lat: 10.1066, lng: 124.8758 };
-  let lastCalc = { km: '2.0', billedKm: 2, fare: 50, source: 'Est.' };
+  let dropoffPoint = { name: 'Ichon, Macrohon', lat: 10.1052, lng: 124.8835 };
+  let lastCalc = { km: '4.7', etaMin: 12, fare: 95, source: 'Est.' };
+  let currentRideId = localStorage.getItem('rydora_active_ride_id') || null;
+  let searchTimer = null;
 
-  const map = L.map('map', { zoomControl: false, touchZoom: true, doubleClickZoom: true, scrollWheelZoom: true }).setView([10.115, 124.865], 13);
+  const map = L.map('map', { zoomControl: false, touchZoom: true, doubleClickZoom: true, scrollWheelZoom: true }).setView([10.118, 124.865], 13);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OSM' }).addTo(map);
 
-  const getPickupIcon = () => L.divIcon({ className: '', html: '<div class="cartoon-pin">📌</div>', iconSize: [36, 36], iconAnchor: [18, 32] });
-  const getDropoffIcon = () => L.divIcon({ className: '', html: `<div class="cartoon-moto">${vehicleType === 'car' ? '🚗' : '🏍️'}</div>`, iconSize: [48, 48], iconAnchor: [24, 24] });
+  const getPickupIcon = () => L.divIcon({ className: '', html: '<div class="pin-badge">📌</div>', iconSize: [36, 36], iconAnchor: [18, 32] });
+  const getDropoffIcon = () => L.divIcon({ className: '', html: `<div class="veh-badge">${vehicleType === 'car' ? '🚗' : '🏍️'}</div>`, iconSize: [48, 48], iconAnchor: [24, 24] });
 
   let pickupMarker = null, dropoffMarker = null, routeLine = null;
 
   map.on('click', (e) => {
-    if (getPage() !== 'passenger') return;
     const { lat, lng } = e.latlng;
     const label = `Pinned (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
     if (activePinMode === 'pickup') pickupPoint = { name: label, lat, lng };
     else dropoffPoint = { name: label, lat, lng };
-    syncMarkersAndFare();
+    syncRoute(true);
   });
 
   function setPinMode(mode) {
     activePinMode = mode;
     document.getElementById('pinModeStrip').classList.remove('hidden');
-    const pBtn = document.getElementById('modePickupBtn');
-    const dBtn = document.getElementById('modeDropoffBtn');
-    pBtn.className = 'min-h-[50px] py-2.5 rounded-2xl font-bold border ' + (mode === 'pickup' ? 'bg-amber-50 border-amber-500 text-amber-900' : 'bg-zinc-50 border-zinc-200 text-zinc-600');
-    dBtn.className = 'min-h-[50px] py-2.5 rounded-2xl font-bold border ' + (mode === 'dropoff' ? 'bg-rose-50 border-red-600 text-red-800' : 'bg-zinc-50 border-zinc-200 text-zinc-600');
-    dBtn.textContent = vehicleType === 'car' ? '🚗 Tap Drop-off' : '🏍️ Tap Drop-off';
+    document.getElementById('modePickupBtn').className = 'min-h-[48px] rounded-2xl font-bold border ' + (mode === 'pickup' ? 'bg-amber-50 border-amber-500 text-amber-900' : 'bg-zinc-50 border-zinc-200 text-zinc-600');
+    document.getElementById('modeDropoffBtn').className = 'min-h-[48px] rounded-2xl font-bold border ' + (mode === 'dropoff' ? 'bg-rose-50 border-red-600 text-red-800' : 'bg-zinc-50 border-zinc-200 text-zinc-600');
   }
 
   function chooseVehicle(type) {
     vehicleType = type;
-    document.getElementById('vehMotoBtn').className = 'min-h-[138px] bg-rose-50 rounded-3xl px-3 py-4 flex flex-col items-center justify-center gap-1.5 shadow-sm transition border-2 ' + (type === 'moto' ? 'border-red-600' : 'border-transparent');
-    document.getElementById('vehCarBtn').className = 'min-h-[138px] bg-rose-50/70 rounded-3xl px-3 py-4 flex flex-col items-center justify-center gap-1.5 shadow-sm transition border-2 ' + (type === 'car' ? 'border-red-600' : 'border-transparent');
-    document.getElementById('searchDropIcon').textContent = type === 'car' ? '🚗' : '🏍️';
+    document.getElementById('vehMotoBtn').className = 'min-h-[136px] bg-rose-50 rounded-3xl px-3 py-4 flex flex-col items-center justify-center gap-1.5 shadow-sm border-2 ' + (type === 'moto' ? 'border-red-600' : 'border-transparent');
+    document.getElementById('vehCarBtn').className = 'min-h-[136px] bg-rose-50/70 rounded-3xl px-3 py-4 flex flex-col items-center justify-center gap-1.5 shadow-sm border-2 ' + (type === 'car' ? 'border-red-600' : 'border-transparent');
     if (dropoffMarker) dropoffMarker.setIcon(getDropoffIcon());
-    syncMarkersAndFare();
-    openSearchScreen();
+    syncRoute(false);
   }
 
   function openSearchScreen() {
     document.getElementById('searchPickupInput').value = pickupPoint.name;
     document.getElementById('searchDropInput').value = '';
-    filterPlaces('');
+    renderPlaces(PRESETS);
     document.getElementById('searchScreen').classList.remove('hidden');
   }
   function closeSearchScreen() { document.getElementById('searchScreen').classList.add('hidden'); }
 
-  function filterPlaces(q) {
-    const query = (q || '').toLowerCase();
-    const list = PRESET_PLACES.filter(p => p.name.toLowerCase().includes(query) || p.sub.toLowerCase().includes(query));
-    document.getElementById('placesList').innerHTML = list.map(p => `
-      <button onclick="selectPresetPlace('${p.name.replace(/'/g, "\\'")}', ${p.lat}, ${p.lng})" class="w-full py-3.5 flex items-center gap-3 text-left">
-        <span class="w-10 h-10 rounded-full bg-zinc-100 flex items-center justify-center text-lg">🕒</span>
-        <div class="flex-1 min-w-0">
+  function renderPlaces(items) {
+    document.getElementById('placesList').innerHTML = items.map(p => `
+      <button onclick="quickPlace('${p.name.replace(/'/g, "\\'")}', ${p.lat}, ${p.lng}); closeSearchScreen();" class="w-full py-3.5 flex items-center gap-3 text-left">
+        <span class="w-10 h-10 rounded-full bg-zinc-100 flex items-center justify-center text-lg">📍</span>
+        <div class="min-w-0 flex-1">
           <div class="font-bold text-base text-zinc-900 truncate">${p.name}</div>
-          <div class="text-xs text-zinc-500 truncate">${p.sub}</div>
+          <div class="text-xs text-zinc-500 truncate">${p.sub || 'Southern Leyte'}</div>
         </div>
       </button>`).join('');
   }
 
-  function selectPresetPlace(name, lat, lng) {
-    if (name === 'Pin location') { closeSearchScreen(); setPinMode('dropoff'); return; }
-    dropoffPoint = { name, lat, lng };
-    closeSearchScreen();
-    syncMarkersAndFare(true);
-    openBookingSheet();
+  function onSearchInput(q) {
+    const query = (q || '').trim().toLowerCase();
+    const localMatches = PRESETS.filter(p => p.name.toLowerCase().includes(query) || p.sub.toLowerCase().includes(query));
+    renderPlaces(localMatches.length ? localMatches : PRESETS);
+    if (query.length < 3 || !navigator.onLine) return;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(async () => {
+      try {
+        const viewbox = '124.70,10.35,125.15,9.95';
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&bounded=1&viewbox=${viewbox}&q=${encodeURIComponent(q + ' Southern Leyte')}`);
+        const data = await res.json();
+        if (Array.isArray(data) && data.length) {
+          renderPlaces(data.map(d => ({
+            name: d.display_name.split(',')[0],
+            sub: d.display_name.split(',').slice(1, 3).join(',').trim(),
+            lat: Number(d.lat), lng: Number(d.lon)
+          })));
+        }
+      } catch (_) {}
+    }, 300);
   }
 
-  function quickSelectDropoff(name, lat, lng) {
+  function quickPlace(name, lat, lng) {
     dropoffPoint = { name, lat, lng };
-    syncMarkersAndFare(true);
+    syncRoute(true);
   }
 
-  function useMyGPS() {
-    if (!navigator.geolocation) return alert('GPS not supported.');
+  function locatePassenger(recenter = false) {
+    if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition((pos) => {
       pickupPoint = { name: 'My GPS Location', lat: pos.coords.latitude, lng: pos.coords.longitude };
-      syncMarkersAndFare(true);
-    }, () => alert('Please allow Location access.'));
+      syncRoute(recenter);
+    }, () => {}, { enableHighAccuracy: true, timeout: 8000 });
   }
 
-  function haversineMeters(lat1, lon1, lat2, lon2) {
-    const R = 6371000;
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  }
-
-  function calcFareFromKm(km) {
+  function calcFare(km, durationSec) {
     const safeKm = Math.max(0.5, Number(km) || 0.5);
     const billedKm = Math.max(1, Math.ceil(safeKm));
     const fare = vehicleType === 'car'
       ? (billedKm <= 2 ? 120 : 120 + (billedKm - 2) * 30)
       : (billedKm <= 2 ? 50 : 50 + (billedKm - 2) * 15);
-    return { km: safeKm.toFixed(1), billedKm, fare };
+    return { km: safeKm.toFixed(1), etaMin: Math.max(2, Math.round((durationSec || safeKm * 180) / 60)), fare };
   }
 
-  async function syncMarkersAndFare(fit = false) {
+  async function syncRoute(fit = false) {
     if (!pickupMarker) {
       pickupMarker = L.marker([pickupPoint.lat, pickupPoint.lng], { draggable: true, icon: getPickupIcon() }).addTo(map);
-      pickupMarker.on('dragend', () => {
-        const ll = pickupMarker.getLatLng();
-        pickupPoint = { name: `Pinned (${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)})`, lat: ll.lat, lng: ll.lng };
-        syncMarkersAndFare();
-      });
+      pickupMarker.on('dragend', () => { const ll = pickupMarker.getLatLng(); pickupPoint = { name: `Pinned (${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)})`, lat: ll.lat, lng: ll.lng }; syncRoute(false); });
     } else pickupMarker.setLatLng([pickupPoint.lat, pickupPoint.lng]);
 
     if (!dropoffMarker) {
       dropoffMarker = L.marker([dropoffPoint.lat, dropoffPoint.lng], { draggable: true, icon: getDropoffIcon() }).addTo(map);
-      dropoffMarker.on('dragend', () => {
-        const ll = dropoffMarker.getLatLng();
-        dropoffPoint = { name: `Pinned (${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)})`, lat: ll.lat, lng: ll.lng };
-        syncMarkersAndFare();
-      });
-    } else {
-      dropoffMarker.setLatLng([dropoffPoint.lat, dropoffPoint.lng]);
-      dropoffMarker.setIcon(getDropoffIcon());
-    }
+      dropoffMarker.on('dragend', () => { const ll = dropoffMarker.getLatLng(); dropoffPoint = { name: `Pinned (${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)})`, lat: ll.lat, lng: ll.lng }; syncRoute(false); });
+    } else { dropoffMarker.setLatLng([dropoffPoint.lat, dropoffPoint.lng]); dropoffMarker.setIcon(getDropoffIcon()); }
 
-    if (fit) map.fitBounds([[pickupPoint.lat, pickupPoint.lng], [dropoffPoint.lat, dropoffPoint.lng]], { paddingTopLeft: [40, 130], paddingBottomRight: [40, 340] });
-
-    const estKm = (haversineMeters(pickupPoint.lat, pickupPoint.lng, dropoffPoint.lat, dropoffPoint.lng) / 1000) * 1.25;
-    lastCalc = { ...calcFareFromKm(estKm), source: 'Est.' };
     updateFareUI();
 
     if (navigator.onLine) {
       try {
         const url = `https://router.project-osrm.org/route/v1/driving/${pickupPoint.lng},${pickupPoint.lat};${dropoffPoint.lng},${dropoffPoint.lat}?overview=full&geometries=geojson`;
-        const res = await fetch(url);
-        const json = await res.json();
+        const json = await (await fetch(url)).json();
         const route = json?.routes?.[0];
         if (route) {
-          lastCalc = { ...calcFareFromKm(route.distance / 1000), source: 'Road km' };
+          const wp0 = json?.waypoints?.[0]?.location;
+          const wp1 = json?.waypoints?.[1]?.location;
+          if (wp0) { pickupPoint.lat = wp0[1]; pickupPoint.lng = wp0[0]; pickupMarker.setLatLng([wp0[1], wp0[0]]); }
+          if (wp1) { dropoffPoint.lat = wp1[1]; dropoffPoint.lng = wp1[0]; dropoffMarker.setLatLng([wp1[1], wp1[0]]); }
+          lastCalc = { ...calcFare(route.distance / 1000, route.duration), source: 'Road km' };
           if (routeLine) map.removeLayer(routeLine);
           routeLine = L.geoJSON(route.geometry, { style: { color: '#9f1d20', weight: 5, dashArray: vehicleType === 'car' ? '' : '8 8' } }).addTo(map);
           updateFareUI();
         }
       } catch (_) {}
     }
-  }
 
-  function updateFareUI() {
-    const total = lastCalc.fare + selectedTip;
-    document.getElementById('topSearchLabel').textContent = dropoffPoint.name === 'Pin location' ? 'Where to?' : dropoffPoint.name;
-    document.getElementById('sheetDropLabel').textContent = dropoffPoint.name;
-    document.getElementById('sheetFareLabel').textContent = `${vehicleType === 'car' ? 'Car' : 'MotoTaxi'} • ${lastCalc.km} km (${lastCalc.source}) • ₱${total}`;
-    const btn = document.getElementById('openBookSheetBtn');
-    btn.classList.remove('hidden');
-    btn.textContent = `Book • ₱${total}`;
-
-    const modalCard = document.getElementById('modalFareCard');
-    if (modalCard) {
-      modalCard.innerHTML = `
-        <div>
-          <div class="text-base font-bold text-zinc-800">${vehicleType === 'car' ? '🚗 Rydora Car' : '🛵 MotoTaxi'} • ${lastCalc.km} km</div>
-          <div class="text-sm text-zinc-600">Fare ₱${lastCalc.fare} + Tip ₱${selectedTip}</div>
-        </div>
-        <div class="text-3xl font-black text-red-700">₱${total}</div>`;
+    if (fit) {
+      map.fitBounds([[pickupPoint.lat, pickupPoint.lng], [dropoffPoint.lat, dropoffPoint.lng]], {
+        paddingTopLeft: [28, 118], paddingBottomRight: [28, 275], maxZoom: 15
+      });
     }
-    const bookBtn = document.getElementById('bookBtn');
-    if (bookBtn) bookBtn.textContent = `Confirm Booking • ₱${total}`;
   }
 
   function renderTipButtons() {
     const box = document.getElementById('tipButtons');
     if (!box) return;
-    box.innerHTML = [0, 10, 20, 50].map((t) => {
+    box.innerHTML = [0, 10, 20, 50].map(t => {
       const active = selectedTip === t;
-      const cls = active
-        ? 'min-h-[48px] py-2.5 rounded-xl text-base font-bold border-2 border-red-600 bg-rose-50 text-red-800'
-        : 'min-h-[48px] py-2.5 rounded-xl text-base font-bold border border-zinc-300 bg-zinc-50 text-zinc-800';
+      const cls = active ? 'min-h-[48px] rounded-xl text-base font-bold border-2 border-red-600 bg-rose-50 text-red-800' : 'min-h-[48px] rounded-xl text-base font-bold border border-zinc-300 bg-zinc-50 text-zinc-800';
       return `<button type="button" onclick="setTip(${t})" class="${cls}">${t === 0 ? 'No tip' : '+₱' + t}</button>`;
     }).join('');
   }
-
   function setTip(t) { selectedTip = t; renderTipButtons(); updateFareUI(); }
+
+  function updateFareUI() {
+    const total = lastCalc.fare + selectedTip;
+    document.getElementById('topSearchLabel').textContent = dropoffPoint.name;
+    document.getElementById('sheetDropLabel').textContent = dropoffPoint.name;
+    document.getElementById('sheetFareLabel').textContent = `${vehicleType === 'car' ? 'Car' : 'MotoTaxi'} • ${lastCalc.km} km • ~${lastCalc.etaMin} min • ₱${total}`;
+    const btn = document.getElementById('openBookSheetBtn');
+    btn.classList.remove('hidden');
+    btn.textContent = `Book • ₱${total}`;
+    const card = document.getElementById('modalFareCard');
+    if (card) card.innerHTML = `<div><div class="font-bold text-zinc-800">${vehicleType === 'car' ? '🚗 Rydora Car' : '🛵 MotoTaxi'} • ${lastCalc.km} km (~${lastCalc.etaMin} min)</div><div class="text-sm text-zinc-600">Fare ₱${lastCalc.fare} + Tip ₱${selectedTip}</div></div><div class="text-3xl font-black text-red-700">₱${total}</div>`;
+    const bookBtn = document.getElementById('bookBtn');
+    if (bookBtn) bookBtn.textContent = `Confirm Booking • ₱${total}`;
+  }
 
   function openBookingSheet() {
     document.getElementById('gName').value = localStorage.getItem('rydora_guest_name') || '';
     document.getElementById('gPhone').value = localStorage.getItem('rydora_guest_phone') || '';
     document.getElementById('bookModalTitle').textContent = vehicleType === 'car' ? 'Confirm Rydora Car' : 'Confirm MotoTaxi';
     document.getElementById('bookRouteText').textContent = `${pickupPoint.name} → ${dropoffPoint.name}`;
-    renderTipButtons();
-    updateFareUI();
+    renderTipButtons(); updateFareUI();
     document.getElementById('bookingSheet').classList.remove('hidden');
   }
   function closeBookingSheet() { document.getElementById('bookingSheet').classList.add('hidden'); }
@@ -525,166 +360,42 @@
   async function bookGuestRide() {
     const name = document.getElementById('gName').value.trim();
     const phone = document.getElementById('gPhone').value.trim();
-    const avatarFile = document.getElementById('gAvatar').files[0];
     if (!name || !phone) return alert('Please enter your Full Name and Contact Number.');
-
-    localStorage.setItem('rydora_guest_name', name);
-    localStorage.setItem('rydora_guest_phone', phone);
-
-    const btn = document.getElementById('bookBtn');
-    btn.disabled = true; btn.textContent = 'Booking...';
-
+    localStorage.setItem('rydora_guest_name', name); localStorage.setItem('rydora_guest_phone', phone);
+    const btn = document.getElementById('bookBtn'); btn.disabled = true; btn.textContent = 'Booking...';
     let avatarUrl = null;
+    const avatarFile = document.getElementById('gAvatar').files[0];
     if (avatarFile) {
       const ext = (avatarFile.name.split('.').pop() || 'jpg').toLowerCase();
       const path = `avatars/guest/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
       const { error: upErr } = await sb.storage.from('verifications').upload(path, avatarFile, { upsert: true });
       if (!upErr) avatarUrl = sb.storage.from('verifications').getPublicUrl(path).data.publicUrl;
     }
-
     const { data, error } = await sb.from('rides').insert([{
-      passenger_name: name,
-      passenger_phone: phone,
-      passenger_avatar_url: avatarUrl,
+      passenger_name: name, passenger_phone: phone, passenger_avatar_url: avatarUrl,
       pickup_zone: pickupPoint.name, pickup_lat: pickupPoint.lat, pickup_lng: pickupPoint.lng,
       dropoff_zone: `${vehicleType === 'car' ? '[CAR] ' : ''}${dropoffPoint.name}`, dropoff_lat: dropoffPoint.lat, dropoff_lng: dropoffPoint.lng,
       distance_km: lastCalc.km, estimated_fare: lastCalc.fare, tip_amount: selectedTip,
-      payment_method: document.getElementById('payMethod').value,
-      status: 'SEARCHING'
+      payment_method: document.getElementById('payMethod').value, status: 'SEARCHING'
     }]).select().single();
-
-    btn.disabled = false;
-    updateFareUI();
+    btn.disabled = false; updateFareUI();
     if (error) return alert('Booking failed: ' + error.message);
-
-    currentRideId = data.id;
-    localStorage.setItem('rydora_active_ride_id', data.id);
-    closeBookingSheet();
-    loadActivePassengerRide();
+    currentRideId = data.id; localStorage.setItem('rydora_active_ride_id', data.id);
+    closeBookingSheet(); loadActiveRide();
   }
 
-  async function loadActivePassengerRide() {
-    const box = document.getElementById('activeTripBox');
-    if (!box || !currentRideId) return;
+  async function loadActiveRide() {
+    if (!currentRideId) return;
     const { data: r } = await sb.from('rides').select('*').eq('id', currentRideId).single();
     if (!r) return;
-    let riderInfo = '';
-    if (r.rider_id) {
-      const { data: rd } = await sb.from('riders').select('*').eq('id', r.rider_id).single();
-      const { data: rp } = await sb.from('profiles').select('full_name').eq('id', r.rider_id).single();
-      riderInfo = `<div class="text-sm text-zinc-700 mt-1"><b>${rp?.full_name || 'Verified Rider'}</b> • ${rd?.bike_model || 'Unit'} (${rd?.bike_color || 'N/A'}) • <b class="text-red-700">${rd?.plate_number || 'N/A'}</b></div>`;
-    }
-    box.innerHTML = `<div class="bg-white rounded-2xl p-3.5 shadow-lg border-2 border-red-600"><div class="flex justify-between items-center"><span class="text-sm font-black uppercase text-red-700">${r.status}</span><span class="text-base font-black">₱${r.estimated_fare + (r.tip_amount || 0)}</span></div>${riderInfo}</div>`;
-  }
-
-  function getPage() { return new URLSearchParams(window.location.search).get('page') || 'passenger'; }
-  function switchPage(page) {
-    const url = new URL(window.location);
-    url.searchParams.set('page', page);
-    window.history.pushState({}, '', url);
-    render();
-  }
-  function subscribeRides(cb) {
-    if (realtimeSub) sb.removeChannel(realtimeSub);
-    realtimeSub = sb.channel('rydora-live').on('postgres_changes', { event: '*', schema: 'public', table: 'rides' }, cb).subscribe();
-  }
-  function togglePass() { const p = document.getElementById('authPass'); p.type = p.type === 'password' ? 'text' : 'password'; }
-  function openAuthModal() { document.getElementById('authErr').textContent = ''; document.getElementById('authModal').classList.remove('hidden'); }
-  function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
-
-  async function loadSession() {
-    const { data } = await sb.auth.getUser();
-    currentUser = data?.user || null;
-  }
-  async function handleStaffLogin() {
-    const { data, error } = await sb.auth.signInWithPassword({
-      email: document.getElementById('authEmail').value.trim(),
-      password: document.getElementById('authPass').value
-    });
-    if (error) { document.getElementById('authErr').textContent = error.message; return; }
-    currentUser = data.user;
-    closeAuthModal();
-    render();
-  }
-
-  async function render() {
-    await loadSession();
-    const page = getPage();
-    document.getElementById('passengerHomeUI').classList.toggle('hidden', page !== 'passenger');
-    document.getElementById('portalView').classList.toggle('hidden', page === 'passenger');
-    ['passenger', 'rider', 'admin'].forEach(p => {
-      document.getElementById('nav-' + p).className = 'py-2.5 flex flex-col items-center gap-0.5 text-sm font-bold ' + (p === page ? 'text-red-700' : 'text-zinc-500');
-    });
-    if (page === 'passenger') {
-      syncMarkersAndFare(false);
-      loadActivePassengerRide();
-      subscribeRides(loadActivePassengerRide);
-      setTimeout(() => map.invalidateSize(), 150);
-    } else if (page === 'rider') {
-      renderRider();
-    } else {
-      renderAdmin();
-    }
-  }
-
-  function renderRider() {
-    const pv = document.getElementById('portalView');
-    if (!currentUser) {
-      pv.innerHTML = `<div class="bg-white rounded-3xl p-6 text-center space-y-4 border max-w-md mx-auto mt-10"><h2 class="font-black text-2xl">Rider Portal</h2><button onclick="openAuthModal()" class="w-full min-h-[54px] rounded-full rydora-red font-bold text-lg">Log In as Rider</button></div>`;
-      return;
-    }
-    pv.innerHTML = `<div class="space-y-3 max-w-xl mx-auto"><h2 class="font-black text-2xl">Rider Queue</h2><div id="riderQueue" class="space-y-3">Loading...</div></div>`;
-    loadRiderQueue();
-    subscribeRides(loadRiderQueue);
-  }
-
-  async function loadRiderQueue() {
-    const box = document.getElementById('riderQueue');
-    if (!box) return;
-    const { data: rides } = await sb.from('rides').select('*').or(`status.eq.SEARCHING,rider_id.eq.${currentUser.id}`).neq('status', 'COMPLETED').neq('status', 'CANCELLED').order('created_at', { ascending: false });
-    if (!rides?.length) { box.innerHTML = `<div class="bg-white p-5 rounded-2xl text-center border">No active rides.</div>`; return; }
-    box.innerHTML = rides.map(r => `
-      <div class="bg-white rounded-2xl p-4 shadow-sm border space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-3">
-            ${r.passenger_avatar_url ? `<img src="${r.passenger_avatar_url}" class="w-12 h-12 rounded-full object-cover border" />` : `<div class="w-12 h-12 rounded-full bg-zinc-200 flex items-center justify-center text-xs font-bold">No Pic</div>`}
-            <div>
-              <b class="text-base">${r.passenger_name}</b>
-              <div class="text-sm text-zinc-600">${r.passenger_phone}</div>
-              <div class="text-sm text-zinc-700">${r.pickup_zone} → <b>${r.dropoff_zone}</b></div>
-            </div>
-          </div>
-          <b class="text-red-700 text-xl">₱${r.estimated_fare + (r.tip_amount || 0)}</b>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          ${r.status === 'SEARCHING' ? `<button onclick="acceptRide('${r.id}')" class="col-span-2 min-h-[48px] rounded-full rydora-red font-bold text-base">Accept Ride</button>` : r.status === 'ACCEPTED' ? `<button onclick="setRideStatus('${r.id}','ARRIVED')" class="min-h-[48px] rounded-full bg-blue-600 text-white font-bold text-base">Arrived</button>` : r.status === 'ARRIVED' ? `<button onclick="setRideStatus('${r.id}','ON_TRIP')" class="min-h-[48px] rounded-full bg-amber-500 text-white font-bold text-base">Start Trip</button>` : `<button onclick="setRideStatus('${r.id}','COMPLETED')" class="min-h-[48px] rounded-full bg-emerald-600 text-white font-bold text-base">Complete</button>`}
-        </div>
-      </div>`).join('');
-  }
-  async function acceptRide(id) { await sb.rpc('accept_ride', { p_ride_id: id }); loadRiderQueue(); }
-  async function setRideStatus(id, status) { await sb.from('rides').update({ status }).eq('id', id); loadRiderQueue(); }
-
-  function renderAdmin() {
-    const pv = document.getElementById('portalView');
-    if (!currentUser) {
-      pv.innerHTML = `<div class="bg-white rounded-3xl p-6 text-center space-y-4 border max-w-md mx-auto mt-10"><h2 class="font-black text-2xl">Admin Monitor</h2><button onclick="openAuthModal()" class="w-full min-h-[54px] rounded-full bg-zinc-900 text-white font-bold text-lg">Log In as Admin</button></div>`;
-      return;
-    }
-    pv.innerHTML = `<div class="space-y-3 max-w-xl mx-auto"><h2 class="font-black text-2xl">Admin Monitor</h2><div id="adminRides" class="space-y-2.5"></div></div>`;
-    loadAdminRides();
-    subscribeRides(loadAdminRides);
-  }
-  async function loadAdminRides() {
-    const box = document.getElementById('adminRides');
-    if (!box) return;
-    const { data: rides } = await sb.from('rides').select('*').order('created_at', { ascending: false }).limit(30);
-    if (!rides) return;
-    box.innerHTML = rides.map(r => `<div class="bg-white rounded-2xl p-4 border"><div class="flex justify-between"><b>${r.passenger_name} (${r.passenger_phone})</b><span class="font-black text-red-700">₱${r.estimated_fare + (r.tip_amount || 0)}</span></div><div class="text-sm text-zinc-700">${r.pickup_zone} → <b>${r.dropoff_zone}</b></div><div class="text-xs font-bold text-zinc-500 mt-1">${r.status}</div></div>`).join('');
+    document.getElementById('activeTripBox').innerHTML = `<div class="bg-white rounded-2xl p-3.5 shadow-lg border-2 border-red-600 flex justify-between items-center"><span class="text-sm font-black uppercase text-red-700">${r.status}</span><span class="text-base font-black">₱${r.estimated_fare + (r.tip_amount || 0)}</span></div>`;
   }
 
   window.addEventListener('DOMContentLoaded', () => {
-    render();
-    syncMarkersAndFare(true);
+    syncRoute(true);
+    loadActiveRide();
+    locatePassenger(false);
+    sb.channel('rydora-passenger').on('postgres_changes', { event: '*', schema: 'public', table: 'rides' }, loadActiveRide).subscribe();
   });
 </script>
 </body>
