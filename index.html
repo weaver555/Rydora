@@ -31,6 +31,8 @@
       background: #f4f4f5 !important;
       color: #18181b !important;
       overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
       -webkit-text-size-adjust: 100%;
     }
     #map {
@@ -42,7 +44,7 @@
       touch-action: none;
     }
     .ui-lock, .ui-lock * {
-      touch-action: manipulation;
+      touch-action: pan-y;
     }
     .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom, 12px), 12px); }
     .safe-top { padding-top: max(env(safe-area-inset-top, 12px), 12px); }
@@ -255,13 +257,34 @@
   </nav>
 
 <script>
-  // Block pinch/gesture zoom outside the map while allowing Leaflet zoom
+  // Strictly block multi-touch page zoom outside the Leaflet map
   document.addEventListener('gesturestart', (e) => {
     if (!e.target.closest('#map')) e.preventDefault();
   }, { passive: false });
-  document.addEventListener('touchmove', (e) => {
-    if (e.touches.length > 1 && !e.target.closest('#map')) e.preventDefault();
+
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1 && !e.target.closest('#map')) {
+      e.preventDefault();
+    }
   }, { passive: false });
+
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 1 && !e.target.closest('#map')) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  // Extra guard: if Android browser still triggers visualViewport zoom, snap UI back
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      if (window.visualViewport.scale > 1.01) {
+        document.body.style.transform = `scale(${1 / window.visualViewport.scale})`;
+        document.body.style.transformOrigin = 'top left';
+      } else {
+        document.body.style.transform = '';
+      }
+    });
+  }
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
